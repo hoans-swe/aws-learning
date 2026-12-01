@@ -161,6 +161,7 @@ nav:
       - CloudFormation: labs/cloud_formation/README.md
   - Exam Practice:
       - exam_practices/README.md
+      - CLF-C02: exam_practices/CLF-C02/README.md
       - DVA-C02: exam_practices/DVA-C02/README.md
   - Templates:
       - templates/README.md

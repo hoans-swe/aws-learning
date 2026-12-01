@@ -13,7 +13,7 @@ cheatsheets, and hands-on labs. It started with the Solutions Architect Associat
 keep collecting notes from every new AWS course I take. Along the way I earned the
 **AWS Certified Cloud Practitioner** and **AWS Certified Developer – Associate**
 certifications (badges above); the [Exam Practice](exam_practices/README.md) section
-tells the story behind each one.
+records each one.
 
 Content is organized **by AWS service, not by course**: when a new course covers a
 service again, its notes extend the same mind map, cheatsheet, or lab series.
@@ -95,6 +95,7 @@ breadcrumb, metadata, cleanup — then run `make lint`.
 
 | Course | Status | What it added |
 |--------|--------|---------------|
+| **CLF-C02** — Cloud Practitioner | 🏆 [Passed](exam_practices/CLF-C02/README.md) | Passed before the notes here were written; its exam overview and result are in Exam Practice |
 | **SAA-C03** — Solutions Architect Associate | ✅ Studied | Mind maps (all 16 topics), cheatsheets, EC2 / IAM / S3 / CloudFront labs |
 | **DVA-C02** — Developer Associate | 🏆 [Passed](exam_practices/DVA-C02/README.md) | Deeper Lambda, DynamoDB and API Gateway theory and a new CI/CD mind map; SQS, SNS, Kinesis, Data Firehose, CloudWatch, X-Ray, Lambda, DynamoDB, API Gateway and CloudFormation labs |
 | *Next AWS courses* | 🔜 Planned | Added here as I study them |
