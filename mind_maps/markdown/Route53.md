@@ -41,7 +41,8 @@ markmap:
 
 <!-- end of numbered list -->
 
-- Diagram: Web browser → Local DNS server (assigned by company/ISP) → Root DNS server (managed by ICANN) → TLD DNS server `.com` (managed by IANA) → SLD DNS server `example.com` (managed by domain registrar, e.g. Amazon Registrar) → IP returned (with TTL) → browser accesses web server
+- ![DNS lookup: the browser asks the DNS resolver for example.com; the resolver asks the root servers for the .com servers, the .com TLD servers for the example.com name servers, and the Route 53 name servers for the A record 9.10.11.12, returns it to the browser, which connects to the web server](../images/Route53DNSLookup.png)
+- Root servers: operated by several organisations under IANA / ICANN; TLD servers: run by the TLD registry (e.g. Verisign for `.com`); the domain's own name servers are authoritative (e.g. Route 53), not the registrar.
 
 ## Route 53 Overview
 
@@ -63,9 +64,9 @@ markmap:
 - **Cost Consideration**: Typically around $0.50 per month per hosted zone.
 - **Types of Hosted Zones**
     - **Public Hosted Zones**: Manage DNS records for public domains accessible on the Internet.
-        - Client asks `example.com?` → public hosted zone returns `54.22.33.44` → S3 bucket / CloudFront / EC2 (public IP) / ALB
+        - ![Public hosted zone: a client asks example.com and the public hosted zone answers 54.22.33.44; its records point to an S3 website, CloudFront, an EC2 instance with a public IP and an ALB](../images/Route53PublicHostedZone.png)
     - **Private Hosted Zones**: Manage records used internally within one or more VPCs.
-        - e.g. `webapp.example.internal` → `api.example.internal` (10.0.0.10) → `db.example.internal` (10.0.0.35), all private IPs
+        - ![Private hosted zone: inside the VPC, webapp resolves api.example.internal to 10.0.0.10 and calls it, and api resolves db.example.internal to 10.0.0.35 and connects to the RDS database](../images/Route53PrivateHostedZone.png)
 
 ## DNS Records
 
@@ -115,18 +116,21 @@ markmap:
     - → they can't access private endpoints
     - → we can create CloudWatch Metric and associate a CloudWatch Alarm
     - → create a Health Check that checks the alarm itself
-- Diagram: health checkers send HTTP requests to `/health` on ALBs; ALB must allow incoming requests from Route 53 health checkers' IP address range
+    - ![Health-checking a private resource: a private EC2 instance sends a StatusCheckFailed metric to a CloudWatch alarm, and a Route 53 health check monitors the alarm state](../images/Route53HealthCheckPrivate.png)
+    - Newer option: **private endpoint health checks** run from a health check source you create in your VPC (also reaches on-premises over VPN / Direct Connect).
+- ![Route 53 health checks: Route 53 health checkers in several Regions send GET /health to the ALBs in us-east-1 and eu-west-1, each in front of an Auto Scaling group, and expect 200](../images/Route53HealthCheckOverview.png)
+- The ALB's security group must allow the Route 53 health checker IP ranges.
 
 ### Calculated Health Checks
 
 - Combine results from multiple child health checks using Boolean logic (OR, AND, NOT).
 - Useful for maintenance and ensuring overall service stability even if some endpoints are momentarily offline.
-- Diagram: parent health checker ← child health checkers monitoring EC2 instances
+- ![Calculated health check: a parent health check requires at least 2 of 3 child checks to be healthy; each child monitors one web server and web server C is down](../images/Route53CalculatedHealthCheck.png)
 
 ### Active-Passive Failover
 
 - Enables automated failover by routing traffic to a standby resource if the primary resource fails its health checks.
-- Diagram: DNS requests → Route 53 + health checker (mandatory) → EC2 primary; on failure → EC2 secondary (disaster recovery)
+- ![Failover routing: the client's DNS query goes to Route 53 failover records, which answer with the primary in us-east-1 while it is healthy and with the secondary in eu-west-1 when the primary is unhealthy](../images/Route53Failover.png)
 
 ## Routing Policies
 
@@ -138,10 +142,12 @@ markmap:
 ### Routing Policy Types
 
 - **Simple Routing**
+    - ![Simple routing: the client asks Route 53 for foo.example.com, gets A 11.22.33.44 and connects to that web server](../images/Route53SimpleRouting.png)
     - Directs traffic to a single resource.
     - When multiple resource values exist, records are returned at random. (a random one is chosen by the client)
     - Not compatible with health checks when using alias configurations.
 - **Weighted Routing**
+    - ![Weighted routing: Route 53 answers 70% of queries with the first v1 server, 20% with the second v1 server and 10% with the v2 canary](../images/Route53WeightedRouting.png)
     - Distributes traffic based on relative weight percentages assigned to resource records.
     - Traffic (%) = Weight for a specific record / Sum of all the weights for all records
     - Enables gradual rollouts or testing of new application versions.
