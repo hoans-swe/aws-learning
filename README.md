@@ -2,6 +2,11 @@
 
 [![CI](https://github.com/hoans-swe/aws-learning/actions/workflows/ci.yml/badge.svg)](https://github.com/hoans-swe/aws-learning/actions/workflows/ci.yml)
 
+<p>
+  <a href="https://www.credly.com/badges/fdf79091-e59b-43f7-bf97-eb83848092e5"><img src="https://images.credly.com/size/220x220/images/00634f82-b07f-4bbd-a6bb-53de397fc3a6/image.png" width="120" alt="AWS Certified Cloud Practitioner badge"></a>
+  <a href="https://www.credly.com/badges/c6dd8b4c-bda0-43e6-b2d3-d0f68158ef24"><img src="https://images.credly.com/size/220x220/images/b9feab85-1a43-4f6c-99a5-631b88d5461b/image.png" width="120" alt="AWS Certified Developer – Associate badge"></a>
+</p>
+
 My study repository for everything AWS — visual mind maps, quick-recall
 cheatsheets, and hands-on labs. It started with the Solutions Architect Associate
 (SAA-C03) course, is now growing with the Developer Associate (DVA-C02) course, and
