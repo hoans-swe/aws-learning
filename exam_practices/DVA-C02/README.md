@@ -31,7 +31,8 @@ of hands-on experience building and running applications on AWS, who know at lea
 high-level programming language and can work with AWS APIs, the AWS CLI and the SDKs.
 
 Out of scope for the candidate: designing architectures or CI/CD pipelines,
-administering IAM users and groups or servers, and designing networks.
+administering IAM users and groups, administering servers and operating systems, and
+designing networks.
 
 ### Format
 
@@ -64,7 +65,7 @@ skills and its in-scope service list (the guide does not map services to domains
 | Domain | Weight | Task statements | Key services |
 |--------|-------:|-----------------|--------------|
 | 1. Development with AWS Services | 32% | 1.1 Develop code for applications hosted on AWS · 1.2 Develop code for AWS Lambda · 1.3 Use data stores in application development | Lambda, API Gateway, SQS, SNS, EventBridge, Step Functions, Kinesis, DynamoDB, ElastiCache, S3, SDKs |
-| 2. Security | 26% | 2.1 Implement authentication and/or authorization for applications and AWS services · 2.2 Implement encryption by using AWS services · 2.3 Manage sensitive data in application code | IAM, STS, Cognito, KMS, Secrets Manager, Systems Manager Parameter Store, Private CA |
+| 2. Security | 26% | 2.1 Implement authentication and/or authorization for applications and AWS services · 2.2 Implement encryption by using AWS services · 2.3 Manage sensitive data in application code | IAM, STS, Cognito, KMS, Secrets Manager, Systems Manager Parameter Store |
 | 3. Deployment | 24% | 3.1 Prepare application artifacts to be deployed to AWS · 3.2 Test applications in development environments · 3.3 Automate deployment testing · 3.4 Deploy code by using AWS CI/CD services | CloudFormation, SAM, CDK, CodeBuild, CodeDeploy, CodePipeline, Elastic Beanstalk, AppConfig, ECR, Amplify |
 | 4. Troubleshooting and Optimization | 18% | 4.1 Assist in a root cause analysis · 4.2 Instrument code for observability · 4.3 Optimize applications by using AWS services and features | CloudWatch (Logs, metrics, alarms), X-Ray, CloudTrail, CloudFront, ElastiCache |
 
@@ -175,7 +176,7 @@ is the lesson that fixed it, written in our own words.
   sampling; cross-account tracing has the daemon assume a role in the central account.
 - **AWS CLI**: paginate with `--max-items` and `--starting-token` (`--page-size` only splits
   the calls); `--dry-run` checks permissions without running the action.
-- **RDS**: the Multi-AZ standby serves no reads and is replicated synchronously; a
+- **RDS**: a Multi-AZ DB instance's standby serves no reads and is replicated synchronously; a
   cross-Region read replica covers disaster recovery; storage autoscaling handles a disk
   that is running out.
 
