@@ -9,8 +9,11 @@
 
 My study repository for everything AWS — visual mind maps, quick-recall
 cheatsheets, and hands-on labs. It started with the Solutions Architect Associate
-(SAA-C03) course, is now growing with the Developer Associate (DVA-C02) course, and
-will keep collecting notes from every new AWS course I take.
+(SAA-C03) course, then grew with the Developer Associate (DVA-C02) course, and will
+keep collecting notes from every new AWS course I take. Along the way I earned the
+**AWS Certified Cloud Practitioner** and **AWS Certified Developer – Associate**
+certifications (badges above); the [Exam Practice](exam_practices/README.md) section
+tells the story behind each one.
 
 Content is organized **by AWS service, not by course**: when a new course covers a
 service again, its notes extend the same mind map, cheatsheet, or lab series.
