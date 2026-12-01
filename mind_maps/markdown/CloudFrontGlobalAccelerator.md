@@ -14,10 +14,10 @@ markmap:
 - Content Delivery Network (CDN).
 - Improves read performance by caching content at edge locations.
 - Enhances user experience with low latency.
-- 216 Points of Presence (PoPs) globally.
+- Hundreds of Points of Presence (PoPs) worldwide (course: 216; the network keeps growing).
 - DDoS protection via global distribution.
 - Integrated with AWS Shield and AWS Web Application Firewall (WAF).
-- Flow: Clients → `GET /beach.png` → CloudFront Edge Location (local cache) → forward request to your Origin (S3 or HTTP)
+- ![CloudFront overview: clients send GET /beach.png to the nearest edge location; a cache hit is answered there, a miss is forwarded to the origin, an S3 bucket or any HTTP server](../images/CloudFrontOverview.png)
 
 ### Origins
 
@@ -26,13 +26,14 @@ markmap:
     - Enhanced security with CloudFront Origin Access Control (OAC).
     - OAC replaces Origin Access Identity (OAI).
     - Can be used for file uploads via CloudFront as ingress.
-    - Diagram: users (public www) → edges (Los Angeles, São Paulo, Mumbai, Melbourne) → private AWS network → origin S3 bucket, protected by OAC + S3 bucket policy
+    - ![S3 origin with OAC: users in the US and India connect over HTTPS to the Los Angeles and Mumbai edges, which reach a private S3 bucket over the AWS network through the CloudFront distribution signing requests with Origin Access Control](../images/CloudFrontS3OAC.png)
 - **Custom Origin (HTTP)**
     - Can use ALB, EC2 instances, or S3 Websites.
     - For S3 Websites, must enable the bucket for static hosting.
-    - Diagram:
-        - Edge Location → EC2 instances (*must* be public); Security Group allows public IPs of Edge Locations
-        - Edge Location → ALB (*must* be public; SG allows public IPs of Edge Locations) → EC2 instances (*can* be private; SG allows Security Group of the Load Balancer)
+    - ![Custom origins: CloudFront to a public EC2 instance whose security group allows the CloudFront prefix list; CloudFront to a public ALB allowing the prefix list, in front of private EC2 instances allowing the ALB's security group; and CloudFront to an internal ALB in private subnets through a VPC origin](../images/CloudFrontCustomOrigins.png)
+    - Public origin (EC2 or ALB) → its security group should allow only CloudFront: use the AWS-managed prefix list `com.amazonaws.global.cloudfront.origin-facing` (instead of listing edge IPs).
+    - Behind a public ALB, the EC2 instances can stay private (allow the ALB's security group).
+    - **VPC origins**: CloudFront can reach an internal ALB, NLB or EC2 instance in **private subnets** → no public origin at all.
 
 ### Key Features
 
@@ -55,6 +56,7 @@ markmap:
     - Can bypass TTL by performing invalidations
         - Invalidate all files (`*`).
         - Invalidate specific paths (e.g., `/images/*`).
+    - ![Cache invalidation: a developer uploads a new index.html to the S3 origin, invalidates /index.html and /images/* in the CloudFront distribution, the Frankfurt and Singapore edges drop their cached copies, and the next user request fetches the fresh copy from S3](../images/CloudFrontInvalidation.png)
 
 ### Comparisons
 
@@ -77,18 +79,22 @@ markmap:
 - Optimizes global applications by routing via AWS internal network.
 - Minimizes latency and reduces internet hops for better speed.
 - Uses globally available Edge Locations connected to AWS network.
+- ![Without Global Accelerator: users in the US, Europe and Australia reach a public ALB in Tokyo through many public internet hops with variable latency](../images/GlobalAcceleratorProblem.png)
 
 ### Unicast IP vs Anycast IP
 
 - **Unicast IP**: one server holds one IP address (e.g. `12.34.56.78`, `98.76.54.32`).
+    - ![Unicast IP: the client calls 12.34.56.78 or 98.76.54.32, each address belongs to one server](../images/GlobalAcceleratorUnicast.png)
 - **Anycast IP**
     - All servers share the same IP address.
     - Client is routed to the nearest available server.
+    - ![Anycast IP: servers A and B both announce 12.34.56.78 and the client's call reaches the nearest one, server A](../images/GlobalAcceleratorAnycast.png)
 
 ### Key Features
 
 - **Anycast IP**
     - Two Anycast IPs created for each application.
+        - ![With Global Accelerator: users in the US, Europe and Australia call the anycast IP, enter AWS at the Seattle, Frankfurt and Sydney edges, and Global Accelerator carries the traffic over the AWS backbone to the ALB in Tokyo](../images/GlobalAcceleratorAnycastEdges.png)
     - Routes traffic to the nearest edge location.
     - Edge locations forward traffic to the application.
     - Works with Elastic IP, EC2 instances, ALB, NLB (public or private).
