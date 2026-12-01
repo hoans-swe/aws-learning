@@ -29,7 +29,6 @@ service again, its notes extend the same mind map, cheatsheet, or lab series.
 aws-learning/
 ├── cheatsheets/       # Quick service summaries (exam recall)
 ├── config/            # Lint configs (cfn-lint, yamllint, markdownlint)
-├── docs/              # Design specs and plans (not published on the site)
 ├── exam_practices/    # Certification journeys: exam overview, practice scores, result
 ├── labs/              # Hands-on labs (Objectives → Steps → Verify → Cleanup)
 │   ├── ec2/
