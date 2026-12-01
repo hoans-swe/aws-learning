@@ -29,7 +29,7 @@ markmap:
     - Stream metrics near real-time to destinations.
     - Destinations: Kinesis Data Firehose (then to S3, Redshift, OpenSearch, etc.) or 3rd-party providers (Datadog, Splunk, etc.).
     - Option to filter which metrics are streamed.
-    - Flow: CloudWatch Metrics → *stream near-real time* → Kinesis Data Firehose → S3 (→ Athena) / Redshift / OpenSearch
+    - ![CloudWatch metric streams: CloudWatch metrics stream in near real time to Amazon Data Firehose, which delivers to S3 (queried with Athena), Redshift or OpenSearch](../images/MonitoringMetricStreams.png)
 
 ### CloudWatch Logs
 
@@ -59,10 +59,10 @@ markmap:
     - Destinations: Kinesis Data Streams, Kinesis Data Firehose, Lambda.
     - Uses Subscription Filters to select logs.
     - Supports Cross-Account subscriptions (requires IAM Role & destination policy).
-    - Flow: CloudWatch Logs → Subscription Filter → Lambda (real-time → OpenSearch) / Kinesis Data Firehose (near real-time → OpenSearch, S3) / Kinesis Data Streams (→ KDF, KDA, EC2, Lambda)
+    - ![CloudWatch Logs subscription filters: a log group's subscription filter sends events in real time to Lambda (then OpenSearch), in near real time to Data Firehose (then S3 or OpenSearch), or in real time to Kinesis Data Streams (then Managed Apache Flink, EC2 or Lambda consumers)](../images/MonitoringLogsSubscriptions.png)
 - **Log Aggregation**
     - Use cross-account subscriptions to send logs from multiple accounts/regions to a central destination (e.g., central S3 bucket via Firehose).
-    - Flow: Accounts A/B/C (regions 1/2/3) CloudWatch Logs → Subscription Filters → Kinesis Data Streams → Kinesis Data Firehose → *near real-time* → S3
+    - ![Cross-account log aggregation: CloudWatch Logs in accounts A, B and C in three Regions send through subscription filters to Kinesis Data Streams in a logging account, and Data Firehose writes them to S3 in near real time](../images/MonitoringLogAggregation.png)
 
 ### CloudWatch Agent
 
@@ -98,10 +98,10 @@ markmap:
     - **SNS Notifications**: Send alerts to an SNS topic (for email, SMS, Lambda triggers, etc.).
 - **Composite Alarms**
     - Combine the states of multiple alarms using AND/OR logic to reduce alarm noise.
-    - Example: CW Alarm A (monitor CPU) + CW Alarm B (monitor IOPS) on an EC2 instance → composite alarm → trigger SNS
+    - ![Composite alarm: an EC2 instance's CPU metric feeds alarm A (CPU above 80%) and its IOPS metric feeds alarm B; the composite alarm A AND B notifies an SNS topic](../images/MonitoringCompositeAlarm.png)
 - **EC2 Instance Recovery**
     - Trigger automatic recovery based on System Status Check failures.
-    - Flow: CloudWatch Alarm (`StatusCheckFailed_System`) monitors EC2 instance → EC2 Instance Recovery; alert → SNS Topic
+    - ![EC2 instance recovery: a CloudWatch alarm on StatusCheckFailed_System monitors the EC2 instance, alerts an SNS topic and runs the recover-instance action](../images/MonitoringEC2Recovery.png)
 
 ### CloudWatch Monitoring Insights
 
@@ -144,11 +144,11 @@ markmap:
 - **Event Buses**: Default (AWS events), Partner, Custom. Supports cross-account access via resource policies.
 - **Rules**: Match incoming events based on patterns (filtering) and route them to targets.
 - **Targets**: Services to invoke upon matching event (Lambda, SQS, SNS, Step Functions, Kinesis, ECS, EC2 actions, etc.).
-- Example sources: EC2 instance (start instance), CodeBuild (build failed), S3 event (upload object), Trusted Advisor (new finding), CloudTrail (any API call), schedule or cron (every 4 hours)
-- Example destinations: Compute (Lambda, AWS Batch, ECS Task), Integration (SQS, SNS, Kinesis Data Streams), Orchestration (Step Functions, CodePipeline, CodeBuild), Maintenance (Systems Manager, EC2 Actions)
+- ![EventBridge: sources such as EC2 state changes, CodeBuild failures, S3 object created, CloudTrail API calls and a schedule send events to an EventBridge rule, which routes matching events to targets such as Lambda, ECS tasks, SQS, SNS, Step Functions and Systems Manager](../images/MonitoringEventBridge.png)
 
 ### Use Cases
 
+- ![EventBridge use cases: an hourly schedule invokes a Lambda cleanup job, and a rule for root user sign-in sends an SNS email to the security team](../images/MonitoringEventBridgeUseCases.png)
 - **Scheduling**: Run scheduled tasks (Cron jobs).
     - Event (time-based), e.g. schedule every hour → Lambda
 - **Event-Driven Architecture**: React to events from AWS services (e.g., S3 PUT, EC2 state change, CloudTrail API call) or custom applications.
@@ -249,7 +249,7 @@ markmap:
 ### Overview
 
 - Logs API calls made within an AWS account for governance, compliance, operational auditing, and risk auditing. Enabled by default.
-- Flow: SDK / CLI / Console / IAM users & roles → CloudTrail console (inspect & audit) → CloudWatch Logs / S3 bucket
+- ![CloudTrail: API calls from the console, CLI, SDK and IAM users and roles are recorded by CloudTrail, and a trail sends them to CloudWatch Logs or an S3 bucket](../images/MonitoringCloudTrail.png)
 
 ### Key Features
 
@@ -260,11 +260,11 @@ markmap:
     - **Data Events**: High-volume resource operations (e.g., S3 `GetObject`, Lambda `Invoke`). *Not* logged by default.
 - **CloudTrail Insights**
     - Uses ML to detect unusual API activity patterns (e.g., spikes in provisioning, IAM actions) based on normal baselines. Analyzes management `write` events. Generates Insights events sent to S3/EventBridge.
-    - Flow: Management events → *continuous analysis* → CloudTrail Insights → *generate* → Insight events → CloudTrail console / S3 bucket / EventBridge event
+    - ![CloudTrail Insights: management events are continuously analyzed by CloudTrail Insights, which generates insight events sent to the CloudTrail console, an S3 bucket and EventBridge](../images/MonitoringCloudTrailInsights.png)
 - **Log File Integrity Validation**: Ensures logs haven't been tampered with.
 - **EventBridge Integration**
     - CloudTrail events can trigger EventBridge rules for real-time alerting or automation (e.g., notify on `DeleteTable` API call).
-    - Flow: User → `DeleteTable` API call → DynamoDB → log API call → CloudTrail → event → EventBridge → alert → SNS
+    - ![CloudTrail with EventBridge: a user calls DeleteTable on DynamoDB, CloudTrail logs the call, the event reaches an EventBridge rule and SNS sends an alert](../images/MonitoringCloudTrailEventBridge.png)
 
 ### Use Cases
 
