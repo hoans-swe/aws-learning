@@ -119,8 +119,9 @@ is the lesson that fixed it, written in our own words.
 - **Elastic Load Balancing**: ALB routes on path, host, header, method, query string and
   source IP; NLB (layer 4) keeps the client IP and handles millions of connections; ALB
   access logs in S3 hold each request's client IP, latency and path.
-- **Kinesis Data Streams**: `ProvisionedThroughputExceeded` is a write-side limit, fixed
-  with backoff, more shards or a better-spread partition key; with KCL one worker holds
+- **Kinesis Data Streams**: `ProvisionedThroughputExceeded` means a shard's read or write
+  limit was hit; on the producer side fix it with retries with backoff, more shards or a
+  better-spread partition key; with KCL one worker holds
   each shard's lease, so consumers top out at the shard count.
 - **Elastic Beanstalk environments**: need another stage, create another environment;
   anything that must outlive the environment (like RDS) is created outside it and passed
@@ -162,7 +163,8 @@ is the lesson that fixed it, written in our own words.
   unique per Region and imports don't cross Regions; `cloudformation package` uploads local
   code to S3 before `deploy`.
 - **CodeDeploy**: on EC2 it does in-place or blue/green (Immutable is a Beanstalk policy);
-  `ValidateService` is the last lifecycle hook; a rollback is a new deployment, with a new
+  `ValidateService` is the hook for checking the deployment worked (the last one you
+  script in an in-place deployment); a rollback is a new deployment, with a new
   ID, of the last good revision; `appspec.yml` belongs to CodeDeploy, `buildspec.yml` to
   CodeBuild.
 - **Beanstalk deployment policies**: Rolling runs old and new versions side by side at no

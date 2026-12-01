@@ -25,7 +25,7 @@ risked copyright; this design keeps that risk out.
 
 | | Approach | Trade-off |
 |---|---|---|
-| **A (chosen)** | Hand-written Markdown page per exam, tables plus one pre-rendered PNG chart | Reads as a story, matches the existing mind-map and lab pages; the next exam's tables are filled by hand |
+| **A (chosen)** | Hand-written Markdown page per exam, tables plus one pre-rendered SVG chart | Reads as a story, matches the existing mind-map and lab pages; the next exam's tables are filled by hand |
 | B | YAML data plus a script that generates the tables and chart | Easier to add an exam, but adds a script, Makefile, and CI for a few pages |
 | C | Like A, with Mermaid `xychart` charts | No image file, but `xychart` is beta and needs extra MkDocs setup |
 
@@ -39,7 +39,7 @@ exam_practices/
 └── DVA-C02/
     ├── README.md        # overview + journey
     └── images/
-        └── practice-scores.png
+        └── practice-scores.svg
 ```
 
 The empty `exam_practices/CLF-C02/` folder is removed, because it holds nothing.

@@ -29,6 +29,7 @@ service again, its notes extend the same mind map, cheatsheet, or lab series.
 aws-learning/
 ├── cheatsheets/       # Quick service summaries (exam recall)
 ├── config/            # Lint configs (cfn-lint, yamllint, markdownlint)
+├── docs/              # Design specs and plans (not published on the site)
 ├── exam_practices/    # Certification journeys: exam overview, practice scores, result
 ├── labs/              # Hands-on labs (Objectives → Steps → Verify → Cleanup)
 │   ├── ec2/
@@ -88,7 +89,7 @@ breadcrumb, metadata, cleanup — then run `make lint`.
 | Course | Status | What it added |
 |--------|--------|---------------|
 | **SAA-C03** — Solutions Architect Associate | ✅ Studied | Mind maps (all 16 topics), cheatsheets, EC2 / IAM / S3 / CloudFront labs |
-| **DVA-C02** — Developer Associate | 🏆 Passed | Deeper Lambda, DynamoDB and API Gateway theory and a new CI/CD mind map; SQS, SNS, Kinesis, Data Firehose, CloudWatch, X-Ray, Lambda, DynamoDB, API Gateway and CloudFormation labs |
+| **DVA-C02** — Developer Associate | 🏆 [Passed](exam_practices/DVA-C02/README.md) | Deeper Lambda, DynamoDB and API Gateway theory and a new CI/CD mind map; SQS, SNS, Kinesis, Data Firehose, CloudWatch, X-Ray, Lambda, DynamoDB, API Gateway and CloudFormation labs |
 | *Next AWS courses* | 🔜 Planned | Added here as I study them |
 
 ---
