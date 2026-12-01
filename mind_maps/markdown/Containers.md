@@ -20,9 +20,8 @@ markmap:
 ### Docker vs. Virtual Machines (VMs)
 
 - Docker shares resources with the host OS, allowing many containers per server.
-    - Stack: containers → Docker Daemon → Host OS (EC2 Instance) → Infrastructure
+    - ![Containers vs virtual machines: on an EC2 instance, many containers run on the Docker daemon, the host OS and the infrastructure; with virtual machines each app has its own guest OS on a hypervisor, host OS and infrastructure](../images/ContainersDockerVsVMs.png)
 - VMs require a guest OS for each application, consuming more resources.
-    - Stack: Apps → Guest OS (VM) → Hypervisor → Host OS → Infrastructure
 
 ### Docker Image Storage
 
@@ -35,7 +34,7 @@ markmap:
 - **Build**: Creates a Docker image from a Dockerfile.
 - **Push/Pull**: Store/retrieve images from a Docker Repository (Docker Hub, ECR).
 - **Run**: Executes a Docker container from an image.
-- Flow: Dockerfile → *build* → image → *run* → container; image ⇄ *push/pull* ⇄ Docker Repository (Docker Hub / Amazon ECR)
+- ![Docker workflow: a Dockerfile is built into an image, the image is run as a container, and images are pushed to and pulled from a repository in Docker Hub or Amazon ECR](../images/ContainersDockerWorkflow.png)
 
 ## AWS Container Management Services
 
@@ -53,9 +52,11 @@ markmap:
 ### Launch Types
 
 - **EC2 Launch Type**
+    - ![ECS on EC2: a new task is placed by ECS on one of three EC2 instances that run the ECS agent inside the ECS cluster](../images/ContainersECSEC2LaunchType.png)
     - Requires provisioning and managing EC2 instances.
     - EC2 instances need the ECS Agent installed to register with the cluster.
 - **Fargate Launch Type**
+    - ![ECS on Fargate: a new task with 0.5 vCPU and 1 GB is run by ECS on serverless Fargate capacity next to the existing tasks, with no instances to manage](../images/ContainersECSFargate.png)
     - Serverless - no need to manage EC2 instances.
     - Define tasks, and AWS runs them based on specified CPU/RAM.
     - Scaling involves adjusting the number of tasks.
@@ -69,14 +70,14 @@ markmap:
     - Grants specific permissions to individual ECS tasks.
     - Allows different roles for different services/tasks.
     - Defined within the ECS Task Definition.
-    - Example: Task A Role → S3; Task B Role → DynamoDB
+    - ![ECS IAM roles: on the EC2 instance the instance profile lets the ECS agent call the ECS API, pull from ECR and write CloudWatch Logs; the task A role allows S3 and the task B role allows DynamoDB](../images/ContainersECSIAMRoles.png)
 
 ### Load Balancer Integration
 
 - **Application Load Balancer (ALB)**: Recommended for most use cases.
 - **Network Load Balancer (NLB)**: For high throughput/performance or AWS PrivateLink integration.
 - **Classic Load Balancer (CLB)**: Supported but not recommended (lacks features, no Fargate support).
-- Flow: Users → 80/443 → ALB → ECS Tasks on EC2 instances in the ECS Cluster
+- ![ECS with an ALB: users connect over HTTPS 443 to the Application Load Balancer, which spreads requests over four tasks on two instances in the ECS cluster](../images/ContainersECSALB.png)
 
 ### Data Volumes (Amazon EFS)
 
@@ -84,6 +85,7 @@ markmap:
 - Compatible with both EC2 and Fargate launch types.
 - Provides persistent, multi-AZ shared storage for containers.
 - Enables serverless persistent storage.
+- ![ECS with EFS: tasks on EC2 and tasks on Fargate in the ECS cluster mount the same Amazon EFS file system](../images/ContainersECSEFS.png)
 
 ### ECS Service Auto Scaling
 
@@ -105,17 +107,18 @@ markmap:
 - **ECS Cluster Capacity Provider**
     - Automates infrastructure provisioning for ECS tasks.
     - Links an ASG to ECS, adding EC2 instances when tasks need more capacity (CPU, RAM).
-- Flow: CloudWatch Metric (ECS Service CPU Usage) → *trigger* → CloudWatch Alarm → scale service tasks → (optional) scale ECS Capacity Providers
+- ![ECS service auto scaling: users load service A, its CPU metric triggers a CloudWatch alarm, service auto scaling adds task 3, and optionally a capacity provider adds EC2 instances to the Auto Scaling group](../images/ContainersECSAutoScaling.png)
 
 ### ECS Solution Architectures
 
 - **Event-Driven Tasks (EventBridge)**: Trigger ECS tasks based on events (e.g., S3 object upload).
-    - Client uploads object → S3 → event → EventBridge rule "Run ECS Task" → Fargate task (ECS Task Role: access S3 & DynamoDB) gets object → saves result to DynamoDB
+    - ![Event-driven ECS task: a client uploads to an S3 bucket, the event reaches an EventBridge rule that runs a Fargate task, which gets the object from S3 and saves the result in DynamoDB using its task role](../images/ContainersECSEventDriven.png)
 - **Scheduled Tasks (EventBridge Schedule)**: Run ECS tasks on a schedule (e.g., hourly batch jobs).
-    - EventBridge rule (every 1 hour) → Fargate task (ECS Task Role: access S3) → batch processing into S3
+    - ![Scheduled ECS task: an EventBridge schedule runs a Fargate task every hour, which does batch processing on S3 using its task role](../images/ContainersECSScheduled.png)
 - **Queue Processing (SQS)**: ECS tasks poll an SQS queue for messages and process them; can auto-scale based on queue length.
+    - ![ECS and SQS: producers send messages to an SQS queue and three tasks in an auto-scaled ECS service poll the queue](../images/ContainersECSSQS.png)
 - **Monitoring Stopped Tasks (EventBridge)**: Capture task state changes (e.g., "STOPPED") and trigger actions (e.g., send SNS notification).
-    - Container exited → event → EventBridge → trigger → SNS → email → Admin
+    - ![Alert on stopped tasks: a stopped ECS task sends a state change event to an EventBridge rule, which triggers an SNS topic that emails the admin](../images/ContainersECSStoppedTasks.png)
 
 ## Amazon ECR (Elastic Container Registry)
 
@@ -124,7 +127,7 @@ markmap:
 - **Integration**: Integrates with ECS, EKS, Fargate; backed by Amazon S3.
 - **Access Control**: Managed via IAM policies.
 - **Features**: Image vulnerability scanning, versioning, image tags, lifecycle policies.
-- Flow: ECR Repository (Docker images A, B) → *pull* (via IAM Role) → ECS Cluster EC2 instance
+- ![Amazon ECR: the EC2 instance in the ECS cluster pulls images A and B from the ECR repository, authorized by an IAM role](../images/ContainersECR.png)
 
 ## Amazon EKS (Elastic Kubernetes Service)
 
@@ -152,7 +155,7 @@ markmap:
 
 ### Architecture diagram
 
-- VPC across 3 AZs: public subnets (ELB, NGW, EKS Public Service LB), private subnets (EKS nodes running EKS pods in an Auto Scaling Group, EKS Private Service LB)
+- ![Amazon EKS: across three Availability Zones, public subnets hold public load balancers and NAT gateways, and private subnets hold the EKS worker nodes running pods in an Auto Scaling group](../images/ContainersEKS.png)
 
 ## AWS App Runner
 
@@ -165,7 +168,7 @@ markmap:
     - Built-in load balancing and encryption.
     - VPC access support for private resources.
 - Use Cases: Web apps, APIs, microservices, rapid production deployments.
-- Flow: Container image (Docker) or source code → configure settings (vCPU, RAM, Auto Scaling, Health Check) → create & deploy → access using URL
+- ![App Runner: a container image from ECR or a source code repository is deployed to App Runner with vCPU, memory and scaling settings, and users reach it over HTTPS at an awsapprunner.com URL](../images/ContainersAppRunner.png)
 
 ## AWS App2Container (A2C)
 
