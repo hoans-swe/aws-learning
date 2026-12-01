@@ -20,6 +20,7 @@ service again, its notes extend the same mind map, cheatsheet, or lab series.
 | 🧠 [Mind Maps](mind_maps/) | Markdown mind maps for **17 topic areas** (EC2, S3, VPC, IAM, …), interactive on the website — the big picture | [mind_maps/README.md](mind_maps/README.md) |
 | 📒 [Cheatsheets](cheatsheets/) | One-page service summaries for fast exam recall | [cheatsheets/README.md](cheatsheets/README.md) |
 | 🧪 [Labs](labs/) | Step-by-step console & CLI labs (EC2, IAM, S3, CloudFront, SQS, SNS, Kinesis, Data Firehose, CloudWatch, X-Ray, Lambda, DynamoDB, API Gateway, CloudFormation) | [labs/README.md](labs/README.md) |
+| 📝 [Exam Practice](exam_practices/) | My certification journeys — what each exam covers, practice scores and the result (no practice questions) | [exam_practices/README.md](exam_practices/README.md) |
 | 🧩 [Templates](templates/) | Reusable doc templates + house style (for humans & LLMs) | [templates/README.md](templates/README.md) |
 
 ## 🗂️ Repository structure
@@ -28,6 +29,7 @@ service again, its notes extend the same mind map, cheatsheet, or lab series.
 aws-learning/
 ├── cheatsheets/       # Quick service summaries (exam recall)
 ├── config/            # Lint configs (cfn-lint, yamllint, markdownlint)
+├── exam_practices/    # Certification journeys: exam overview, practice scores, result
 ├── labs/              # Hands-on labs (Objectives → Steps → Verify → Cleanup)
 │   ├── ec2/
 │   ├── iam/
@@ -86,7 +88,7 @@ breadcrumb, metadata, cleanup — then run `make lint`.
 | Course | Status | What it added |
 |--------|--------|---------------|
 | **SAA-C03** — Solutions Architect Associate | ✅ Studied | Mind maps (all 16 topics), cheatsheets, EC2 / IAM / S3 / CloudFront labs |
-| **DVA-C02** — Developer Associate | 🚧 In progress | Deeper Lambda, DynamoDB and API Gateway theory and a new CI/CD mind map; SQS, SNS, Kinesis, Data Firehose, CloudWatch, X-Ray, Lambda, DynamoDB, API Gateway and CloudFormation labs |
+| **DVA-C02** — Developer Associate | 🏆 Passed | Deeper Lambda, DynamoDB and API Gateway theory and a new CI/CD mind map; SQS, SNS, Kinesis, Data Firehose, CloudWatch, X-Ray, Lambda, DynamoDB, API Gateway and CloudFormation labs |
 | *Next AWS courses* | 🔜 Planned | Added here as I study them |
 
 ---
