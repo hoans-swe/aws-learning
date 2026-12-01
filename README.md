@@ -2,10 +2,18 @@
 
 [![CI](https://github.com/hoans-swe/aws-learning/actions/workflows/ci.yml/badge.svg)](https://github.com/hoans-swe/aws-learning/actions/workflows/ci.yml)
 
+<p>
+  <a href="https://www.credly.com/badges/fdf79091-e59b-43f7-bf97-eb83848092e5"><img src="https://images.credly.com/size/220x220/images/00634f82-b07f-4bbd-a6bb-53de397fc3a6/image.png" width="120" alt="AWS Certified Cloud Practitioner badge"></a>
+  <a href="https://www.credly.com/badges/c6dd8b4c-bda0-43e6-b2d3-d0f68158ef24"><img src="https://images.credly.com/size/220x220/images/b9feab85-1a43-4f6c-99a5-631b88d5461b/image.png" width="120" alt="AWS Certified Developer – Associate badge"></a>
+</p>
+
 My study repository for everything AWS — visual mind maps, quick-recall
 cheatsheets, and hands-on labs. It started with the Solutions Architect Associate
-(SAA-C03) course, is now growing with the Developer Associate (DVA-C02) course, and
-will keep collecting notes from every new AWS course I take.
+(SAA-C03) course, then grew with the Developer Associate (DVA-C02) course, and will
+keep collecting notes from every new AWS course I take. Along the way I earned the
+**AWS Certified Cloud Practitioner** and **AWS Certified Developer – Associate**
+certifications (badges above); the [Exam Practice](exam_practices/README.md) section
+records each one.
 
 Content is organized **by AWS service, not by course**: when a new course covers a
 service again, its notes extend the same mind map, cheatsheet, or lab series.
@@ -20,6 +28,7 @@ service again, its notes extend the same mind map, cheatsheet, or lab series.
 | 🧠 [Mind Maps](mind_maps/) | Markdown mind maps for **17 topic areas** (EC2, S3, VPC, IAM, …), interactive on the website — the big picture | [mind_maps/README.md](mind_maps/README.md) |
 | 📒 [Cheatsheets](cheatsheets/) | One-page service summaries for fast exam recall | [cheatsheets/README.md](cheatsheets/README.md) |
 | 🧪 [Labs](labs/) | Step-by-step console & CLI labs (EC2, IAM, S3, CloudFront, SQS, SNS, Kinesis, Data Firehose, CloudWatch, X-Ray, Lambda, DynamoDB, API Gateway, CloudFormation) | [labs/README.md](labs/README.md) |
+| 📝 [Exam Practice](exam_practices/) | My certification journeys — what each exam covers, practice scores and the result (no practice questions) | [exam_practices/README.md](exam_practices/README.md) |
 | 🧩 [Templates](templates/) | Reusable doc templates + house style (for humans & LLMs) | [templates/README.md](templates/README.md) |
 
 ## 🗂️ Repository structure
@@ -28,6 +37,7 @@ service again, its notes extend the same mind map, cheatsheet, or lab series.
 aws-learning/
 ├── cheatsheets/       # Quick service summaries (exam recall)
 ├── config/            # Lint configs (cfn-lint, yamllint, markdownlint)
+├── exam_practices/    # Certification journeys: exam overview, practice scores, result
 ├── labs/              # Hands-on labs (Objectives → Steps → Verify → Cleanup)
 │   ├── ec2/
 │   ├── iam/
@@ -85,8 +95,9 @@ breadcrumb, metadata, cleanup — then run `make lint`.
 
 | Course | Status | What it added |
 |--------|--------|---------------|
+| **CLF-C02** — Cloud Practitioner | 🏆 [Passed](exam_practices/CLF-C02/README.md) | Passed before the notes here were written; its exam overview and result are in Exam Practice |
 | **SAA-C03** — Solutions Architect Associate | ✅ Studied | Mind maps (all 16 topics), cheatsheets, EC2 / IAM / S3 / CloudFront labs |
-| **DVA-C02** — Developer Associate | 🚧 In progress | Deeper Lambda, DynamoDB and API Gateway theory and a new CI/CD mind map; SQS, SNS, Kinesis, Data Firehose, CloudWatch, X-Ray, Lambda, DynamoDB, API Gateway and CloudFormation labs |
+| **DVA-C02** — Developer Associate | 🏆 [Passed](exam_practices/DVA-C02/README.md) | Deeper Lambda, DynamoDB and API Gateway theory and a new CI/CD mind map; SQS, SNS, Kinesis, Data Firehose, CloudWatch, X-Ray, Lambda, DynamoDB, API Gateway and CloudFormation labs |
 | *Next AWS courses* | 🔜 Planned | Added here as I study them |
 
 ---
