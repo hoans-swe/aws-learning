@@ -71,7 +71,7 @@ markmap:
     - Network cost
         - Same region, same AZ → free
         - Same region, different AZ → free
-    - Diagram: application writes/reads the master; ASYNC replication to read replicas which serve reads
+    - ![RDS read replicas: the orders application writes and reads the primary DB in us-east-1b, which replicates asynchronously to a read replica in us-east-1a and a cross-Region replica in eu-west-1 that both serve reads](../images/DatabasesRDSReadReplicas.png)
 - **Multi-AZ Deployment**
     - Purpose: High Availability (HA) and Disaster Recovery (DR); not designed for read scaling.
     - Mechanism: Creates a synchronous standby replica in a different Availability Zone.
@@ -79,9 +79,10 @@ markmap:
     - Failover
         - Automatic failover to the standby DB during primary failure, maintenance, or AZ disruption.
         - Minimal downtime (typically 1–2 minutes).
-    - Diagram: application → one DNS name (automatic failover) → master (AZ A) — SYNC replication → standby (AZ B)
+    - ![RDS Multi-AZ: the application reads and writes the primary in us-east-1a through one DNS endpoint; the primary replicates synchronously to a standby in us-east-1b that serves no reads; after a failover the same DNS name points to the standby](../images/DatabasesRDSMultiAZ.png)
     - From Single-AZ to Multi-AZ
-        - Zero downtime operation (no need to stop DB)
+        - ![From Single-AZ to Multi-AZ: RDS takes an EBS snapshot of the primary in us-east-1a, restores it as a new standby in us-east-1b, then starts synchronous replication while the primary stays online](../images/DatabasesRDSSingleToMultiAZ.png)
+        - Just modify the instance: no need to stop the DB (minimal downtime).
         - A snapshot is taken → a new DB instance is restored from the snapshot in a new AZ → synchronization is established between the two DBs
 - **Security**
     - Encryption At-Rest
@@ -118,7 +119,7 @@ markmap:
         - Ideal for serverless apps (e.g., AWS Lambda).
         - Handles applications that frequently open and close many DB connections.
         - Improves resilience to failures and scalability.
-    - Diagram: Lambda functions (IAM authentication) → RDS Proxy (private subnet) → RDS DB instance
+    - ![RDS Proxy: many short connections from Lambda functions go to RDS Proxy in private subnets, which verifies IAM authentication, reads DB credentials from Secrets Manager and keeps a small pool of connections to the RDS DB instance](../images/DatabasesRDSProxy.png)
 - **RDS Custom**
     - Engines: Oracle, Microsoft SQL Server.
     - Purpose: Required for custom OS/DB environment configurations (e.g., proprietary patches, customization).
@@ -160,22 +161,26 @@ markmap:
         - Types: Can be within AZ, Cross-AZ, or Cross-Region (as part of Aurora Global Database).
     - Auto Scaling Replicas: Automatically adjust the number of Aurora Replicas based on CPU utilization or connections.
 - **Endpoints**
+    - ![Aurora endpoints: the orders application sends writes through the writer endpoint to the writer, reads through the reader endpoint balanced over two r6g.large replicas, and analytics through a custom endpoint to two r6g.2xl replicas](../images/DatabasesAuroraEndpoints.png)
     - Custom Endpoints: Define subsets of Aurora Replicas (e.g., replicas with specific instance types). Allows directing specific workloads (e.g., analytics) to dedicated replicas.
     - Cluster Endpoint (Writer Endpoint): Connects to the current primary/writer instance. DNS automatically points to the new primary after failover. Use for all write operations.
     - Reader Endpoint: Connects to one of the available Aurora Replicas. Provides load balancing for read connections across replicas. Use for read-only workloads.
     - Instance Endpoint: Connects directly to a specific DB instance (primary or replica). Useful for specific diagnostics or configurations, generally avoided for application use due to failover complexity.
 - **Aurora Serverless**
+    - ![Aurora Serverless: the orders application connects through the writer and reader endpoints to serverless writer and reader instances, each scaling its own capacity from 0 ACU up to its maximum](../images/DatabasesAuroraServerless.png)
     - Concept: On-demand, auto-scaling configuration. Automatically starts up, shuts down, and scales compute capacity based on application load.
     - Versions
-        - Serverless v1: Scales by doubling/halving capacity. Can 'pause' (scale to 0) after inactivity (configurable, min 5 mins). Good for infrequent/intermittent workloads. Proxy Fleet required for connections.
-        - Serverless v2: Scales compute capacity more granularly (increments of 0.5 ACU) almost instantly. Does not pause, scales down to minimum configured capacity. Better suited for variable/unpredictable workloads without long pauses. No Proxy Fleet needed.
+        - Serverless v1 (retired): scaled by doubling/halving capacity and connected through a proxy fleet.
+        - Today's Aurora Serverless (formerly v2): scales in increments as small as 0.5 ACU almost instantly; each instance scales on its own.
+        - Minimum capacity **0 ACU** → idle instances **pause automatically** and resume on the next connection (you pay only for storage while paused).
     - Aurora Capacity Units (ACUs): Unit of compute/memory capacity. Pay per ACU-second consumed (minimum 1 minute for v1).
     - Use Cases: Infrequent, intermittent, or unpredictable workloads; development/test environments; new applications with uncertain load.
 - **Aurora Global Database**
+    - ![Aurora Global Database: the US orders app reads and writes the primary cluster in us-east-1, which replicates in under a second to a read-only secondary cluster in eu-west-1 used by the EU orders app](../images/DatabasesAuroraGlobal.png)
     - Purpose: Designed for globally distributed applications requiring low-latency global reads and disaster recovery from region-wide outages.
     - Architecture
         - Primary Region: Contains the primary writer instance and cluster.
-        - Secondary Region(s): Up to 5 read-only secondary regions.
+        - Secondary Region(s): Up to **10** read-only secondary regions.
     - Replication: Uses dedicated infrastructure for physical replication. Typically **< 1 second** replication lag between primary and secondary regions.
     - Performance: Allows fast local reads for users in secondary regions.
     - Disaster Recovery: Can promote a secondary region to be the primary R/W region in **less than 1 minute** (low Recovery Time Objective - RTO).
@@ -189,11 +194,13 @@ markmap:
     - Mechanism: Uses distributed log structures. Very fast operation (minutes).
     - Use Case: Rapid recovery from logical errors (e.g., accidental table drop, wrong data update). Not a replacement for backups.
 - **Aurora Cloning**
+    - ![Aurora cloning: the production cluster is cloned with copy-on-write into a staging clone that the QA team writes test data to](../images/DatabasesAuroraCloning.png)
     - Functionality: Creates a new, independent Aurora cluster from an existing one very quickly (minutes).
     - Mechanism: Uses a copy-on-write protocol. Only changed data blocks consume new storage initially.
     - Use Case: Creating fast test/dev/staging environments using production data, running analytical queries without impacting production.
 - **Machine Learning Integration**
-    - Services: Integrates with Amazon SageMaker (for ML models) and Amazon Comprehend (for sentiment analysis).
+    - ![Aurora machine learning: the shop application sends a SQL query for recommended products to Aurora, which sends user data to SageMaker, Comprehend or Bedrock and returns the predictions as query results](../images/DatabasesAuroraML.png)
+    - Services: Amazon SageMaker (your ML models), Amazon Comprehend (sentiment analysis) and Amazon Bedrock (generative AI foundation models).
     - Mechanism: Invoke ML models/services directly using SQL functions within Aurora queries.
     - Use Cases: Fraud detection, product recommendations, sentiment analysis directly on data within the database.
 - **Security**
@@ -230,8 +237,10 @@ markmap:
         - Use Cases: Basic object caching where data loss on node failure is acceptable, applications needing the simplest caching model or highest performance on multi-core instances for simple operations.
 - **Caching Patterns / Strategies**
     - **Lazy Loading / Cache-Aside**: Application requests data; if in cache (cache hit), return it. If not in cache (cache miss), fetch from DB, store in cache, return to app. Simple, only caches requested data, but initial cache miss has higher latency. Cache data can become stale.
+        - ![Lazy loading: the orders application first GETs order:42 from ElastiCache; on a miss it reads the order from RDS, then SETs order:42 in the cache with a TTL](../images/DatabasesElastiCacheLazyLoading.png)
     - **Write-Through**: Application writes data to cache *and* database simultaneously. Ensures cache is always up-to-date. Higher write latency (writes to two places). DB is not necessarily read from (unless cache miss). Solves staleness.
     - **Session Store**: Store temporary user session data (e.g., user profile, login status, shopping cart) in the cache for fast retrieval. Requires TTL (Time-To-Live) for session expiry.
+        - ![Session store: a user reaches three servers through a load balancer; server A writes the session to ElastiCache at login and servers B and C read it from there](../images/DatabasesElastiCacheSessionStore.png)
     - **TTL (Time-To-Live)**: Common strategy for cache invalidation. Set an expiration time on cache keys. Helps manage staleness in Lazy Loading.
 
 ## NoSQL Databases
@@ -292,7 +301,8 @@ markmap:
     - Optimized for querying highly connected datasets.
     - Millisecond latency even for billions of relationships.
     - Neptune Streams: Change Data Capture - CDC for change tracking (insert/update/delete).
-        - Neptune cluster (writes) → Neptune Streams → stream reader apps (EC2, Lambda, …) via Neptune API HTTP GET → S3 / ElasticSearch / ElastiCache
+        - ![Neptune Streams: a social app writes to Neptune with Streams on; a Lambda stream reader polls the change records through the REST API and sends them to OpenSearch for search, S3 for archive and ElastiCache for caching](../images/DatabasesNeptuneStreams.png)
+        - Readers fetch the change records with the Streams **HTTP REST API** (e.g. EC2 or Lambda apps), then push them to S3, OpenSearch, ElastiCache…
 - **High Availability**
     - Replicates storage across **3 AZs**
     - Supports up to **15 read replicas** with automatic failover.
@@ -340,7 +350,8 @@ markmap:
     - IoT sensor data
     - Application monitoring metrics
     - Operational data, real-time analytics on time-stamped data.
-- Diagram: AWS IoT, Kinesis Data Streams (→ Lambda), Prometheus, Kinesis Data Streams / Amazon MSK (→ Managed Flink) → Timestream → QuickSight, SageMaker, Grafana
+- ![Amazon Timestream: AWS IoT Core, Kinesis Data Streams through Lambda, Prometheus, and Amazon MSK through Managed Apache Flink write into Timestream, which QuickSight, SageMaker and Managed Grafana query](../images/DatabasesTimestream.png)
+- **Availability**: Timestream for LiveAnalytics is closed to new customers → AWS recommends **Timestream for InfluxDB** for new workloads.
 
 ### Amazon Keyspaces (for Apache Cassandra)
 
