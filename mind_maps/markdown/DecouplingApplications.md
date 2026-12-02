@@ -58,7 +58,7 @@ markmap:
 - Fully managed message queuing service
 - Used to decouple applications
 - Oldest AWS offering (>10 years)
-- Producers → *send messages* → SQS Queue → *poll messages* → Consumers
+- ![SQS overview: three producers send messages to an SQS queue and three consumers poll messages from it](../images/DecouplingSQSOverview.png)
 
 ### Attributes (Standard Queue)
 
@@ -77,12 +77,13 @@ markmap:
     - Messages are stored in SQS until consumed and deleted.
     - Retention: default 4 days and up to 14 days
     - Attributes (e.g., order ID, customer ID) can be sent with the message.
+    - ![SQS producer: the order service calls SendMessage and the message for order 1036 is stored in the SQS queue](../images/DecouplingSQSProducer.png)
 - **Consumers**
     - Consumers *poll* the queue, retrieving up to 10 messages at a time.
     - Consumers process the messages and delete them with the `DeleteMessage` API.
     - Multiple consumers can process messages in parallel for higher throughput.
     - Message visibility timeout ensures no message is processed by multiple consumers simultaneously.
-    - Example: poll/receive messages → consumer → insert into RDS → `DeleteMessage`
+    - ![SQS consumer: the consumer receives up to 10 messages from the queue, inserts them into RDS, then calls DeleteMessage](../images/DecouplingSQSConsumer.png)
 
 ### Features
 
@@ -93,11 +94,13 @@ markmap:
     - Behavior: Message becomes visible again if not deleted within the timeout
     - Risk: Potential for double processing if timeout is too short or consumer crashes
     - Adjustment: Can be changed (`ChangeMessageVisibility` API)
+    - ![SQS visibility timeout: the first ReceiveMessage returns the message, later requests during the visibility timeout get nothing, and after the timeout the undeleted message is returned again](../images/DecouplingSQSVisibilityTimeout.png)
 - **Long Polling**
     - Consumer waits for messages if the queue is empty
     - Wait Time: 1 to 20 seconds (20s preferred)
     - Benefits: Reduces API calls, increases efficiency, lowers latency
     - Configuration: Queue level or API level (`WaitTimeSeconds`)
+    - ![Long polling: the consumer sends ReceiveMessage with a 20 second wait to an empty queue and gets the message as soon as the producer's message arrives](../images/DecouplingSQSLongPolling.png)
 - **Dead-Letter Queues (DLQ)**
     - Handles messages that fail processing multiple times
 
@@ -113,15 +116,17 @@ markmap:
     - Deduplication ID: Used to prevent duplicate messages
     - Message Group ID: Ensures ordering within a specific group of messages (mandatory)
     - Throughput: Limited (300 msg/s standard, 3000 msg/s with batching)
+    - ![FIFO queue: the producer sends messages 1, 2, 3, 4 to orders.fifo and the consumer receives them in the same order](../images/DecouplingSQSFIFO.png)
+    - **High-throughput mode** raises these limits a lot (per-message-group throughput).
 
 ### Use Cases & Patterns
 
 - Scaling consumers independently using Auto Scaling Groups (ASG) based on queue length (`ApproximateNumberOfMessagesVisible` metric)
-    - CloudWatch metric (queue length) → alarm for breach → ASG scales EC2 instances polling the queue
+    - ![Scaling consumers: EC2 consumers in an Auto Scaling group poll an SQS queue; the queue-length metric breaches a CloudWatch alarm that scales the Auto Scaling group out or in](../images/DecouplingSQSASG.png)
 - Decoupling microservices or application tiers
-    - Front-end web app → `SendMessage` → SQS queue (infinitely scalable) → `ReceiveMessages` → back-end web app
+    - ![Decoupled tiers: users send requests to front-end apps in an Auto Scaling group, which send messages to SQS; back-end workers in their own Auto Scaling group receive them and write results to S3](../images/DecouplingSQSDecoupleTiers.png)
 - Buffering requests (e.g., database writes) to handle load spikes
-    - Enqueue → SQS → dequeue → insert into DynamoDB / Aurora / RDS
+    - ![Buffering writes: web servers enqueue writes into an SQS queue and workers dequeue them and insert into DynamoDB, Aurora or RDS at a steady pace](../images/DecouplingSQSBuffer.png)
 - Sending large messages (beyond the message size limit, e.g. 1 GB): **SQS Extended Client** (Java library)
     - Producer → send the large payload to an S3 bucket
     - Producer → send a small metadata message (pointer to the S3 object) to the SQS queue
@@ -143,7 +148,7 @@ markmap:
 
 - Fully managed publish/subscribe (Pub/Sub) messaging service
 - Enables sending messages to a large number of subscribers
-- Example: Buying Service → SNS Topic → Email Notification, Fraud Service, Shipping Service, SQS Queue
+- ![SNS overview: the buying service publishes to an SNS topic which delivers a copy to an email, the fraud service Lambda, the shipping service and an SQS queue](../images/DecouplingSNSOverview.png)
 
 ### Core Concepts
 
@@ -160,6 +165,7 @@ markmap:
 
 ### Subscribers (Endpoints)
 
+- ![SNS subscribers: an SNS topic publishes to SQS, Lambda, Data Firehose, email, SMS and mobile push, and HTTP(S) endpoints](../images/DecouplingSNSSubscribers.png)
 - SQS Queues
 - AWS Lambda functions
 - Kinesis Data Firehose
@@ -170,6 +176,7 @@ markmap:
 
 ### Publishers
 
+- ![SNS publishers: CloudWatch alarms, AWS Budgets, Lambda, Auto Scaling notifications, S3 events, DynamoDB, CloudFormation, DMS and RDS events publish to an SNS topic](../images/DecouplingSNSPublishers.png)
 - Many AWS Services can send data directly to SNS for notifications
 - CloudWatch Alarms
 - AWS Budgets
@@ -193,11 +200,12 @@ markmap:
     - Allows delayed processing and retries (via SQS)
     - SQS queue policy must allow SNS to write
     - Supports Cross-Region delivery to SQS queues
-    - Example: Buying Service → SNS Topic → SQS (Fraud Service) + SQS (Shipping Service)
+    - ![Fan-out: the buying service publishes to an SNS topic that delivers to two SQS queues, polled by the fraud service and the shipping service](../images/DecouplingSNSFanOut.png)
 - **Message Filtering**
     - Subscribers can define a filter policy (JSON format)
     - Receive only messages matching the policy attributes
     - Subscriptions without filters receive all messages
+    - ![SNS message filtering: the buying service publishes orders to an SNS topic; subscriptions with filter policies receive only placed, cancelled or declined orders, an email subscription gets cancelled orders, and a queue without a filter gets all orders](../images/DecouplingSNSFiltering.png)
     - Example: new transaction → SNS topic → filter `State: Placed` → SQS (placed orders); `State: Cancelled` → SQS + email (cancelled orders); `State: Declined` → SQS (declined orders); no filter → SQS (all)
 - **FIFO Topics**
     - Guarantees First-In, First-Out ordering
@@ -227,7 +235,7 @@ markmap:
 ### Overview
 
 - Platform for streaming data on AWS
-- Diagram: real-time data (click streams, IoT devices, metrics & logs) → producers (applications, Kinesis Agent) → Kinesis Data Streams → consumers (applications, Lambda, Data Firehose, Managed Service for Apache Flink)
+- ![Kinesis Data Streams: producers such as apps with click streams, IoT devices and the Kinesis Agent write to Kinesis Data Streams, read by consumers such as KCL apps, Lambda, Data Firehose and Managed Apache Flink](../images/DecouplingKinesisOverview.png)
 
 ### Kinesis Data Streams
 
@@ -263,7 +271,7 @@ markmap:
 ### Amazon Data Firehose (Formerly Kinesis Data Firehose)
 
 - Purpose: Easily load streaming data into data stores and analytics tools (ETL focus)
-- Diagram: sources (applications, clients, SDK, Kinesis Agent, Kinesis Data Streams, CloudWatch logs & events, AWS IoT) → record up to 1MB → Firehose (optional Lambda data transformation) → batch writes → AWS destinations (S3, Redshift via COPY through S3, OpenSearch), 3rd-party partners, custom HTTP endpoints; all or failed data → S3 backup bucket
+- ![Amazon Data Firehose: sources such as apps, the SDK or agent, Kinesis Data Streams and CloudWatch Logs send records up to 1 MB to Data Firehose, which can transform them with Lambda and batch-writes them to S3, Redshift, OpenSearch or HTTP partner endpoints](../images/DecouplingFirehose.png)
 - **Core Concepts**
     - Delivery Stream: The Firehose resource that captures, transforms, and loads data
     - Sources: Kinesis Data Streams, Direct PUT (SDK, Agent), CloudWatch Logs/Events, AWS IoT
