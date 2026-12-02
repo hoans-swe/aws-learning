@@ -19,6 +19,7 @@ markmap:
 
 ### Key AWS Serverless Services
 
+- ![A typical serverless app: users get static content from S3, call a REST API on API Gateway backed by Lambda and DynamoDB, and log in with Cognito](../images/ServerlessOverview.png)
 - AWS Lambda
 - Amazon DynamoDB
 - Amazon API Gateway
@@ -58,8 +59,7 @@ markmap:
     - Cold start `REPORT` lines show an `Init Duration`; warm starts do not.
 - **Provisioned Concurrency**: Keeps function instances initialized and ready, eliminating cold starts for predictable workloads. Can be managed by Application Auto Scaling.
 - **Lambda SnapStart**: Reduces cold start latency (up to 10x) for Java/Python/.NET by caching a snapshot of the initialized execution environment.
-    - SnapStart enabled: function is pre-initialized → Invoke → Shutdown
-    - SnapStart disabled: Init → Invoke → Shutdown
+    - ![Lambda SnapStart: without it a cold start runs Init, Invoke and Shutdown; with it the function resumes from a cached snapshot taken at publish, then Invoke and Shutdown](../images/ServerlessSnapStart.png)
 - **Limits (Per Region)**
     - Execution Time: Max 900 seconds (15 minutes). Default timeout 3 seconds.
     - Memory: 128MB - 10GB.
@@ -68,6 +68,7 @@ markmap:
     - Temp Storage (`/tmp`): 512MB - 10GB.
     - Environment Variables: 4KB.
 - **Concurrency & Throttling**
+    - ![Lambda concurrency: a traffic spike through an ALB makes function A use all 1,000 concurrent executions, so calls to function B from API Gateway and the SDK are throttled with 429](../images/ServerlessConcurrency.png)
     - Limit applies across all functions in the account/region.
     - Reserved Concurrency: Dedicate a portion of the account limit to a specific function.
     - Throttling
@@ -153,14 +154,17 @@ markmap:
 ### Networking
 
 - **Default**: Runs outside your VPC, can access public internet/AWS APIs. Cannot access private VPC resources.
+    - ![Lambda default networking: the function reaches the internet and DynamoDB but not an RDS database in your private subnet](../images/ServerlessLambdaDefaultNetwork.png)
 - **Lambda in VPC**: To access private resources (RDS, ElastiCache), deploy Lambda into specific VPC subnets with security groups. Creates Elastic Network Interfaces (ENIs) in your subnets. Needs NAT Gateway/VPC Endpoint for internet access from VPC.
+    - ![Lambda in a VPC: the function uses an ENI with the Lambda security group in the private subnet to send SQL to RDS, whose security group allows the Lambda security group](../images/ServerlessLambdaVPC.png)
 - **RDS Proxy**: Recommended when Lambda connects to RDS. Pools/shares DB connections, improves scalability, availability (faster failover), security (IAM Auth, Secrets Manager). Requires Lambda in VPC.
 
 ### Database Interactions
 
 - **Invoking Lambda from RDS**: Trigger Lambda functions from within RDS for PostgreSQL or Aurora MySQL (e.g., on data changes). Requires DB instance outbound network access and permissions.
-    - Example: user registers (insert) → RDS → invoke Lambda → send mail via Amazon SES
+    - ![Invoke Lambda from RDS: a user registration INSERT into RDS PostgreSQL invokes a Lambda function, which sends a welcome email with Amazon SES](../images/ServerlessRDSInvokeLambda.png)
 - **RDS Event Notifications**: Get notified about DB **instance** events (create, stop, failover etc.) via SNS or EventBridge. Does not notify on data changes.
+    - ![RDS event notifications: the RDS DB instance sends events to SNS, which fans out to SQS and Lambda, and to EventBridge, which triggers Lambda](../images/ServerlessRDSEvents.png)
 
 ## Amazon DynamoDB
 
@@ -402,7 +406,7 @@ markmap:
         - Analytics; fill derived tables; index into OpenSearch.
         - Cross-region replication (Global Tables need Streams).
 - **Global Tables**: Multi-region, active-active tables with low-latency access for globally distributed applications. Requires Streams enabled.
-    - Table US-EAST-1 ⇄ two-way replication ⇄ Table US-EAST-2
+    - ![DynamoDB global tables: Orders replicas in us-east-1 and eu-west-1 replicate changes to each other in both directions](../images/ServerlessGlobalTables.png)
 - **TTL (Time To Live)**: automatically deletes items after an expiry timestamp.
     - ![TTL on a Sessions table: items whose expires_at is in the future are kept, an expired item is still returned by reads until it is deleted, and an older expired item is deleted in the background](../images/DynamoDBTTL.png)
     - The TTL attribute must be a **Number** holding a **Unix epoch timestamp in seconds** (e.g. `expires_at = 1793599200`).
@@ -1114,6 +1118,7 @@ markmap:
 
 ### Mobile App (TodoList Example)
 
+- ![Serverless mobile app: the mobile client signs in with Cognito, calls API Gateway with caching, which verifies the token and invokes Lambda that reads DynamoDB through DAX, and stores files in S3 with temporary credentials](../images/ServerlessMobileApp.png)
 - Frontend: Mobile client.
 - Authentication: Cognito User Pools (sign-in), Cognito Identity Pools (generate temp AWS creds for S3 access).
 - API: API Gateway (HTTPS REST endpoint).
@@ -1124,6 +1129,7 @@ markmap:
 
 ### Serverless Website (Blog Example)
 
+- ![Serverless blog: the client gets static files from CloudFront backed by S3 with OAC and calls API Gateway, Lambda, DAX and DynamoDB; DynamoDB Streams trigger a Lambda that sends a welcome email with SES](../images/ServerlessBlog.png)
 - Frontend Delivery: CloudFront (serves static content from S3, caches API responses).
 - Static Content: S3 (using Origin Access Control - OAC - for security).
 - API: API Gateway → Lambda → DynamoDB.
@@ -1136,13 +1142,14 @@ markmap:
 
 ### Microservices Architecture
 
+- ![Microservices: users resolve Route 53 to three services: ALB to ECS to DynamoDB, API Gateway to Lambda to ElastiCache, and ALB to EC2 Auto Scaling to RDS](../images/ServerlessMicroservices.png)
 - Design: Decompose application into smaller, independent services.
 - Patterns: Mix synchronous (API Gateway, ALB) and asynchronous (SQS, Kinesis, SNS, Lambda triggers) communication.
 - Benefits of Serverless: Reduced operational overhead, auto-scaling, easier environment cloning, generated SDKs (API Gateway).
-- Example: Route 53 → service1 (ELB → ECS → DynamoDB), service2 (API Gateway → Lambda → ElastiCache), service3 (ELB → EC2 Auto Scaling → RDS)
 
 ### Software Update Offloading
 
+- ![Software update offloading: users download through CloudFront, which caches the files, and only cache misses reach the ALB and the EC2 Auto Scaling group reading from EFS](../images/ServerlessUpdateOffloading.png)
 - Problem: High load/cost on origin servers (EC2/ASG) when distributing large, static update files.
 - Solution: Place CloudFront in front of the existing application (ALB/EC2).
 - Benefit: CloudFront caches static files at the edge, drastically reducing requests to the origin, lowering EC2 load and network costs without application changes.
