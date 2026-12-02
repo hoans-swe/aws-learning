@@ -14,7 +14,7 @@ markmap:
 - Manages access to AWS services and resources securely.
 - Global Service (users, groups, roles, policies are global).
 
-### Principals
+### Identities (Users, Groups, Roles)
 
 - **Users**
     - End users (people, applications) needing long-term credentials. Have password for Console access, Access Keys for programmatic access (CLI/SDK).
@@ -25,6 +25,46 @@ markmap:
 - **Roles**
     - Intended to be assumed by trusted entities (Users, AWS Services, Applications, other AWS accounts). Provide temporary security credentials. Do not have standard long-term credentials like passwords or access keys.
         - Use Cases: Granting AWS service permissions (e.g., EC2 Role, Lambda Role), Cross-Account Access, Identity Federation.
+
+### Identity vs Principal
+
+- **Identity** = an IAM object you **create in your account** and attach **identity-based policies** to: **user**, **group**, **role**.
+- **Principal** = **whoever makes a request** to AWS (or is named in a policy's `Principal` element) and can be **authenticated**.
+    - A principal does not have to live in your account: another AWS account, an AWS service, a federated user, everyone (`*`).
+- Overlap and difference:
+    - IAM **user** → identity **and** principal (signs requests with its own credentials).
+    - IAM **role** → identity; the principal is the **role session** created when someone assumes it.
+    - IAM **group** → identity but **not a principal**: it never makes requests and **cannot** appear in `Principal`.
+- Rule of thumb: **identity = who you manage in IAM**, **principal = who is calling / who a policy allows**.
+
+### Principal Types
+
+- Used in the `Principal` element of **resource-based policies** (bucket policy, KMS key policy, SQS/SNS policy, **role trust policy**). Identity-based policies have **no** `Principal`.
+- **AWS account / root**: `"AWS": "arn:aws:iam::111122223333:root"` or `"AWS": "111122223333"` → **the whole account**; that account's admins then delegate with their own IAM policies.
+- **IAM user**: `"AWS": "arn:aws:iam::111122223333:user/alice"`.
+- **IAM role**: `"AWS": "arn:aws:iam::111122223333:role/orders-api-role"` → any session of that role.
+- **Role session (assumed-role)**: `"AWS": "arn:aws:sts::111122223333:assumed-role/orders-api-role/alice-session"` → one specific session.
+- **AWS service**: `"Service": "lambda.amazonaws.com"` (also `ec2.amazonaws.com`, `ecs-tasks.amazonaws.com`, `s3.amazonaws.com`…).
+- **Federated user** (web identity / SAML): `"Federated": "cognito-identity.amazonaws.com"`, `"Federated": "accounts.google.com"`, `"Federated": "arn:aws:iam::111122223333:saml-provider/CorpAD"`.
+- **Federated user session** (`GetFederationToken`): `"AWS": "arn:aws:sts::111122223333:federated-user/bob"`.
+- **Everyone (anonymous)**: `"Principal": "*"` or `"AWS": "*"` → public; always narrow it with `Condition` (e.g. `aws:SourceVpce`, `aws:PrincipalOrgID`).
+- **Not allowed**: IAM **groups**, wildcards inside ARNs (`role/orders-*`) → use `"*"` + a `Condition` on `aws:PrincipalArn` instead.
+- `NotPrincipal` exists (everyone except…) but is rarely recommended.
+
+### Trust Relationship (Trust Policy)
+
+- Every role has a **trust policy** (shown as **Trust relationships** tab in the console) = a **resource-based policy on the role**.
+    - Answers **WHO can assume** the role: `Principal` + `Action: sts:AssumeRole` (or `sts:AssumeRoleWithWebIdentity`, `sts:AssumeRoleWithSAML`).
+    - Optional `Condition`: `sts:ExternalId` (third-party access), `aws:MultiFactorAuthPresent`, `aws:PrincipalOrgID`…
+- The role's **permissions policies** (identity-based) answer **WHAT** the session can do.
+- Both must allow:
+    - Not trusted → `AssumeRole` fails (`AccessDenied` on `sts:AssumeRole`).
+    - Trusted but no permissions → assume works, then calls fail.
+- **Cross-account**: role in account B trusts account A **and** A's user/role needs an identity policy allowing `sts:AssumeRole` on that role ARN (both sides).
+    - If B trusts `arn:aws:iam::A:root`, B trusts **account A's admins** to decide which of A's principals may assume it.
+- **Service roles**: trust a service principal (Lambda, EC2 via **instance profile**, ECS tasks, CodeBuild…); the person attaching it needs `iam:PassRole`.
+- Common exam trap: "role exists with the right permissions but the service cannot use it" → fix the **trust policy**.
+- ![Role orders-api-role: trust policy lets lambda.amazonaws.com call sts:AssumeRole; permissions policy lets the session put and get items in DynamoDB Orders; both checks must pass](../images/IAMTrustPolicy.png)
 
 ### Permissions
 
@@ -66,6 +106,26 @@ markmap:
 - Explicit **Deny** in any applicable policy (Identity, Resource, SCP, Permissions Boundary, Session) always overrides any **Allow**.
 - If no explicit Deny, an explicit **Allow** is required from all applicable policy types (SCP, Resource, Identity, Permissions Boundary, Session).
 - If no explicit Allow matches, access is implicitly denied.
+- **Three possible results** for every request:
+    - **Explicit deny**: a `"Effect": "Deny"` statement matches → final, nothing can override it.
+    - **Explicit allow**: a `"Effect": "Allow"` statement matches (and no Deny).
+    - **Implicit deny**: nothing matches → **default for everything**; every request starts here.
+- **Two families of policies**:
+    - **Grants**: identity-based, resource-based (and legacy ACLs) → the only ones that can turn implicit deny into allow.
+    - **Guardrails**: SCP, RCP (resource control policies, Organizations), permissions boundary, session policy → set a **maximum**, never grant; if absent they do not limit.
+- **Request context** AWS evaluates: principal, action, resource, environment (IP, time, MFA, tags…) → conditions are matched against it.
+- **Same account**:
+    - Allow in **either** the identity-based **or** the resource-based policy is enough (union), then guardrails filter it.
+    - Nuance: a resource policy Allow naming the **IAM user** or **role session ARN** directly is not limited by the permissions boundary / session policy (naming the **role ARN** is).
+- **Cross-account**: the caller's account must allow (identity policy) **and** the resource's account must allow (resource policy); a Deny on either side wins.
+- **Worked examples** (alice in account `111122223333`, bucket `orders-data`):
+    - Identity policy allows `s3:GetObject`, no bucket policy, no SCP → **allow**.
+    - Same, but the OU's SCP only allows `ec2:*` → **implicit deny** (SCP guardrail has no Allow for S3).
+    - Identity policy allows `s3:*`, permissions boundary allows only `s3:GetObject` → `GetObject` **allow**, `PutObject` **implicit deny**.
+    - Identity policy allows `s3:*`, bucket policy denies `s3:DeleteObject` for everyone → delete **explicit deny**.
+    - Role session created with a session policy allowing only `s3:ListBucket` → even with an admin role, only list works.
+- Debug tips: `AccessDenied` messages often say **which policy type** denied it (e.g. "…with an explicit deny in a service control policy"); test with the **IAM Policy Simulator**; decode encoded messages with `sts decode-authorization-message`.
+- ![Grants vs guardrails: identity-based and resource-based policies (and legacy ACLs) can grant; SCPs, RCPs, permissions boundaries and session policies only limit; any explicit Deny wins](../images/IAMGrantsGuardrails.png)
 - ![IAM policy evaluation: an explicit Deny in any policy denies; otherwise SCPs must allow, then a same-account resource-based policy Allow is enough, otherwise the identity-based policy, the permissions boundary and the session policy must each allow, or the request is implicitly denied](../images/IAMPolicyEvaluation.png)
 
 ### IAM Conditions
