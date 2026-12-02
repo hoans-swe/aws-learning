@@ -106,6 +106,26 @@ markmap:
 - Explicit **Deny** in any applicable policy (Identity, Resource, SCP, Permissions Boundary, Session) always overrides any **Allow**.
 - If no explicit Deny, an explicit **Allow** is required from all applicable policy types (SCP, Resource, Identity, Permissions Boundary, Session).
 - If no explicit Allow matches, access is implicitly denied.
+- **Three possible results** for every request:
+    - **Explicit deny**: a `"Effect": "Deny"` statement matches → final, nothing can override it.
+    - **Explicit allow**: a `"Effect": "Allow"` statement matches (and no Deny).
+    - **Implicit deny**: nothing matches → **default for everything**; every request starts here.
+- **Two families of policies**:
+    - **Grants**: identity-based, resource-based (and legacy ACLs) → the only ones that can turn implicit deny into allow.
+    - **Guardrails**: SCP, RCP (resource control policies, Organizations), permissions boundary, session policy → set a **maximum**, never grant; if absent they do not limit.
+- **Request context** AWS evaluates: principal, action, resource, environment (IP, time, MFA, tags…) → conditions are matched against it.
+- **Same account**:
+    - Allow in **either** the identity-based **or** the resource-based policy is enough (union), then guardrails filter it.
+    - Nuance: a resource policy Allow naming the **IAM user** or **role session ARN** directly is not limited by the permissions boundary / session policy (naming the **role ARN** is).
+- **Cross-account**: the caller's account must allow (identity policy) **and** the resource's account must allow (resource policy); a Deny on either side wins.
+- **Worked examples** (alice in account `111122223333`, bucket `orders-data`):
+    - Identity policy allows `s3:GetObject`, no bucket policy, no SCP → **allow**.
+    - Same, but the OU's SCP only allows `ec2:*` → **implicit deny** (SCP guardrail has no Allow for S3).
+    - Identity policy allows `s3:*`, permissions boundary allows only `s3:GetObject` → `GetObject` **allow**, `PutObject` **implicit deny**.
+    - Identity policy allows `s3:*`, bucket policy denies `s3:DeleteObject` for everyone → delete **explicit deny**.
+    - Role session created with a session policy allowing only `s3:ListBucket` → even with an admin role, only list works.
+- Debug tips: `AccessDenied` messages often say **which policy type** denied it (e.g. "…with an explicit deny in a service control policy"); test with the **IAM Policy Simulator**; decode encoded messages with `sts decode-authorization-message`.
+- ![Grants vs guardrails: identity-based and resource-based policies (and legacy ACLs) can grant; SCPs, RCPs, permissions boundaries and session policies only limit; any explicit Deny wins](../images/IAMGrantsGuardrails.png)
 - ![IAM policy evaluation: an explicit Deny in any policy denies; otherwise SCPs must allow, then a same-account resource-based policy Allow is enough, otherwise the identity-based policy, the permissions boundary and the session policy must each allow, or the request is implicitly denied](../images/IAMPolicyEvaluation.png)
 
 ### IAM Conditions
