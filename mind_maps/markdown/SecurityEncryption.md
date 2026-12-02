@@ -15,7 +15,7 @@ markmap:
 - Typically uses TLS/SSL protocols (e.g., HTTPS).
 - Relies on TLS certificates for establishing secure connections.
 - Prevents Man-in-the-Middle (MITM) attacks.
-- Flow: Client (username/password) → TLS encryption → encrypted payload → TLS decryption → HTTPS website (server)
+- ![Encryption in flight: the client's username and password are encrypted with TLS, cross the internet as ciphertext and are decrypted only by the HTTPS website](../images/SecurityTLS.png)
 
 ### Encryption at Rest
 
@@ -23,12 +23,12 @@ markmap:
     - Data is encrypted *after* being received by the server/service.
     - Data is decrypted by the server *before* being sent to the client.
     - Requires the server to manage or have access to encryption keys.
-    - Flow: Object → HTTPS → AWS service (e.g. S3): object + data key → encryption → stored; encrypted object + data key → decryption → HTTPS → Object
+    - ![Server-side encryption: the client uploads over HTTPS, the AWS service encrypts the object with a KMS data key before storing it and decrypts it with the same key on download](../images/SecuritySSE.png)
 - **Client-Side Encryption**
     - Data is encrypted by the client *before* sending it to the server.
     - Server stores the data in its encrypted form and cannot decrypt it.
     - Data must be decrypted by the receiving client.
-    - Flow: Client: object + data key (client-side) → encryption → *store* in any storage service (FTP, S3, …) → *retrieve* → encrypted object + data key → decryption → object
+    - ![Client-side encryption: the client encrypts the object with its own data key before storing it in any storage service, and retrieves the encrypted object and decrypts it locally](../images/SecurityCSE.png)
 
 ## AWS KMS (Key Management Service)
 
@@ -68,16 +68,16 @@ markmap:
 ### Multi-Region Keys
 
 - Replicate keys with identical key material and ID across multiple regions.
-    - Example: multi-Region primary key in `us-east-1` (`mrk-1234abcd…`) syncs to replica keys in `us-east-2` and `eu-west-1` with the same key ID.
+    - ![KMS multi-Region keys: the primary key mrk-1234abcd in us-east-1 is replicated to replica keys with the same ID in us-east-2 and eu-west-1](../images/SecurityKMSMultiRegion.png)
 - Allows encrypting in one region and decrypting in another seamlessly.
 - Use Cases: Global client-side encryption (e.g., with DynamoDB/Aurora Global Tables), DR, multi-region applications.
-    - DynamoDB Global Table: (1) encrypt attribute with primary MRK in us-east-1 → (2) put encrypted attribute → (3) global table replication → (4) get encrypted attribute in ap-southeast-2 → (5) decrypt with replica MRK
-    - Aurora Global Database: same flow for an encrypted column
+    - ![Multi-Region keys with DynamoDB global tables: the US client encrypts the SSN with the primary key and puts the item, the global table replicates it to ap-southeast-2, and the Sydney client gets the item and decrypts the SSN with the replica key](../images/SecurityKMSMRKGlobalTable.png)
+    - Aurora Global Database: same flow for an encrypted column.
 
 ### Cross-Account / Cross-Region Use Cases
 
 - **Copying Encrypted Snapshots/AMIs**: Requires sharing the KMS key via policy and re-encrypting in the target account/region.
-    - EBS volume encrypted with KMS Key A (eu-west-2) → snapshot → KMS ReEncrypt with KMS Key B → snapshot/volume in ap-southeast-2
+    - ![Copying an encrypted EBS snapshot: a volume and snapshot encrypted with KMS key A in eu-west-2 are copied and re-encrypted with KMS key B in ap-southeast-2, then restored as a new volume](../images/SecurityEBSSnapshotCopy.png)
 - **Copying an encrypted EBS snapshot to another account**
     - Snapshot must use a **customer managed key** (AWS managed keys cannot be shared).
     - Add the target account to that key's **key policy** → share the snapshot.
@@ -165,7 +165,7 @@ markmap:
     - `NoChangeNotification`: EventBridge event if the value was not changed for X days.
     - Several policies can be attached at once.
 - **Use Case**: Store application config, retrieve dynamically.
-- Flow: Application ⇄ (plaintext / encrypted configuration) ⇄ SSM Parameter Store → check IAM permissions; decryption service → AWS KMS
+- ![SSM Parameter Store: the application calls GetParameter, Parameter Store checks IAM permissions, decrypts SecureString values with KMS and returns the plaintext or decrypted value](../images/SecurityParameterStore.png)
 
 ### AWS Secrets Manager
 
@@ -227,7 +227,7 @@ markmap:
 ### Overview
 
 - Manages provisioning, management, and deployment of TLS/SSL certificates.
-- Flow: User → HTTPS → ALB (ACM provisions and maintains TLS certs) → HTTP → Auto Scaling group of EC2 instances
+- ![ACM: users connect over HTTPS to the ALB, whose TLS certificate ACM provisions and renews, and the ALB forwards HTTP to an EC2 Auto Scaling group](../images/SecurityACM.png)
 
 ### Function
 
@@ -252,12 +252,12 @@ markmap:
 ### Imported Certificates
 
 - Generated externally. **No** automatic renewal. Requires manual re-import. Expiration notifications via EventBridge / Config rule.
-- Flow: ACM events (daily certificate expiry) or AWS Config rule events (non-compliance) → EventBridge → Lambda / SNS / SQS
+- ![Expiring imported certificates: ACM daily expiry events and a Config rule for non-compliant certificates go to EventBridge, which triggers Lambda, SNS or SQS](../images/SecurityACMExpiry.png)
 
 ### Integrations
 
 - Used with ELB (ALB, NLB, CLB), CloudFront, API Gateway. *Cannot* be directly installed on EC2 instances.
-- Example: ALB with HTTP → HTTPS redirect rule; ACM provisions and maintains TLS certs on the ALB
+- ![ALB redirect: a user's http request gets a 301 redirect to https, the HTTPS listener on 443 uses the ACM certificate, and the ALB forwards HTTP to the EC2 targets](../images/SecurityACMRedirect.png)
 
 ### Regionality
 
@@ -296,18 +296,18 @@ markmap:
 - Intelligent threat detection service using ML and anomaly detection.
 - Analyzes CloudTrail logs, VPC Flow Logs, DNS logs (optional EKS, RDS, EBS, Lambda, S3 logs) to identify threats (e.g., reconnaissance, compromised instances, account compromise).
 - Agentless, one-click setup. Sends findings to EventBridge.
-- Flow: VPC Flow Logs, CloudTrail Logs, DNS Logs (+ optional: S3 logs, EBS volumes, Lambda network activity, RDS & Aurora login activity, EKS audit logs & runtime monitoring) → GuardDuty → EventBridge → SNS / Lambda
+- ![GuardDuty: VPC Flow Logs, CloudTrail, DNS logs, S3 data events and EKS, RDS and Lambda activity are analyzed by GuardDuty, whose findings go to EventBridge and then SNS or Lambda](../images/SecurityGuardDuty.png)
 
 ### Amazon Inspector
 
 - Automated vulnerability assessment service.
-- Scans EC2 instances (via SSM agent), container images (in ECR), and Lambda functions for software vulnerabilities (CVEs) and unintended network exposure.
+- Scans EC2 instances (with the SSM agent, or agentless from EBS snapshots), container images (in ECR) and Lambda functions for software vulnerabilities (CVEs) and unintended network exposure.
 - Provides risk scores and integrates with Security Hub/EventBridge.
-- Flow: Lambda / EC2 / ECR container image → Amazon Inspector → assessment run state & findings → Security Hub, EventBridge
+- ![Amazon Inspector: EC2 instances, ECR images and Lambda functions are scanned for CVEs and network exposure, and findings go to Security Hub and EventBridge](../images/SecurityInspector.png)
 
 ### Amazon Macie
 
 - Managed data security and privacy service using ML.
 - Discovers, classifies, and helps protect sensitive data (like PII) stored in Amazon S3.
 - Provides S3 security posture assessment (public buckets, encryption status) and alerts on sensitive data findings via EventBridge.
-- Flow: S3 Bucket → *analyze* → Macie (discover sensitive data / PII) → *notify* → EventBridge → integrations
+- ![Amazon Macie: Macie analyzes S3 buckets for sensitive data and sends findings to EventBridge to notify or remediate](../images/SecurityMacie.png)
