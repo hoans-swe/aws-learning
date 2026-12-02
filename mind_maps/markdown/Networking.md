@@ -51,6 +51,7 @@ markmap:
 
 ### Subnets
 
+- ![VPC and subnets: a VPC 10.0.0.0/16 in a Region spans AZ A and AZ B, each with a public and a private /24 subnet](../images/NetworkingVPCSubnets.png)
 - A segment of a VPC's IP address range within a specific Availability Zone (AZ).
 - AWS reserves 5 IP addresses per subnet (first 4, last 1).
     - .0: Network Address
@@ -77,6 +78,7 @@ markmap:
 
 ### Network Access Control Lists (NACLs)
 
+- ![NACL and security group: traffic from the internet passes the IGW, then the subnet's NACL, then the instance's security group](../images/NetworkingNACL.png)
 - Act as a firewall for subnets (subnet level).
 - Stateless: Return traffic must be explicitly allowed by rules.
 - Support ALLOW and DENY rules.
@@ -85,17 +87,17 @@ markmap:
 - Newly created NACLs deny all traffic by default.
 - Useful for blocking specific IP addresses at the subnet level.
 - **Ephemeral Ports**: Remember to allow return traffic on ephemeral port ranges (e.g., 1024-65535) for stateless NACLs.
-    - Example: client 11.22.33.44:50105 → web server 55.66.77.88:443; response goes back to the client's ephemeral port 50105
+    - ![Ephemeral ports: the client 11.22.33.44 sends from port 50105 to the web server 55.66.77.88 on 443, and the reply goes back to port 50105, so stateless NACLs must allow ports 1024-65535](../images/NetworkingEphemeralPorts.png)
 
 ### Security Groups vs. NACLs
 
 - SG: Instance level, stateful, allow only.
 - NACL: Subnet level, stateless, allow/deny, rules evaluated by number.
-- Incoming request: NACL inbound → SG inbound → instance; response passes SG automatically (stateful) but must pass NACL outbound rules (stateless)
-- Outgoing request: SG outbound → NACL outbound; response passes NACL inbound rules, SG automatically
+- ![Security group vs NACL: an incoming request passes NACL inbound and SG inbound, its reply passes the SG automatically and NACL outbound rules; an outgoing request passes SG outbound and NACL outbound, its reply passes NACL inbound rules and the SG automatically](../images/NetworkingSGvsNACL.png)
 
 ### AWS Network Firewall
 
+- ![Network Firewall: internet traffic passes the Network Firewall before reaching workloads in the VPC, and traffic from a peered VPC and a data center over VPN or Direct Connect is inspected too](../images/NetworkingNetworkFirewall.png)
 - Managed firewall service to protect entire VPCs.
 - Provides Layer 3 to Layer 7 protection.
 - Inspects traffic in any direction (VPC-to-VPC, Inbound/Outbound Internet, DX/VPN).
@@ -107,6 +109,7 @@ markmap:
 
 ### Internet Gateway (IGW)
 
+- ![Internet gateway: the internet reaches the internet gateway attached to the VPC, and a route table entry 0.0.0.0/0 to the IGW sends the public subnet's EC2 traffic out](../images/NetworkingIGW.png)
 - Allows VPC resources to connect to the internet.
 - Horizontally scaled, redundant, and highly available.
 - Must be attached to a VPC (one IGW per VPC).
@@ -122,6 +125,7 @@ markmap:
 
 ### NAT Instances (Network Address Translation - Outdated)
 
+- ![NAT instance: a private EC2 instance 10.0.0.20 sends traffic to a NAT instance in the public subnet, which rewrites the source to its Elastic IP 12.34.56.78 to reach server 50.60.4.10, and translates the reply back](../images/NetworkingNATInstance.png)
 - Allow instances in private subnets to connect out to the internet.
 - Launched in a public subnet.
 - Requires disabling Source/Destination check on the EC2 instance.
@@ -132,6 +136,7 @@ markmap:
 
 ### NAT Gateways
 
+- ![NAT gateway: a private EC2 instance sends outbound traffic to a NAT gateway with an Elastic IP in the public subnet, which goes through the IGW to the internet](../images/NetworkingNATGateway.png)
 - AWS-managed NAT service.
 - Higher bandwidth (5 Gbps, scales to 100 Gbps), HA within an AZ, no admin overhead.
 - Priced per hour and data processed.
@@ -143,12 +148,14 @@ markmap:
 
 ### Bastion Hosts
 
+- ![Bastion host: admins from corporate IPs SSH on port 22 to a bastion host in the public subnet, which SSHes to private EC2 instances](../images/NetworkingBastion.png)
 - EC2 instance in a public subnet used to securely access instances in private subnets (e.g., via SSH).
 - Security Group should allow inbound SSH (port 22) from trusted IPs (e.g., corporate CIDR).
 - Private instance SGs should allow traffic from the Bastion Host's SG or private IP.
 
 ### VPC Peering
 
+- ![VPC peering is not transitive: VPC A peers with B and B peers with C, so A needs its own peering with C](../images/NetworkingVPCPeering.png)
 - Connects two VPCs privately using AWS network.
 - VPCs behave as if in the same network.
 - CIDRs must not overlap.
@@ -165,12 +172,14 @@ markmap:
 - **Troubleshooting**: Check VPC DNS settings and Route Tables.
 - Types
     - **Interface Endpoints**
+        - ![Interface endpoint: an EC2 instance in a private subnet reaches SNS through an interface endpoint ENI with a security group, over PrivateLink](../images/NetworkingInterfaceEndpoint.png)
         - Provisions an ENI with a private IP.
         - Requires a Security Group.
         - Supports most AWS services.
         - Charged per hour + data processed.
         - Preferred for on-prem, cross-VPC, or cross-region access.
     - **Gateway Endpoints**
+        - ![Gateway endpoint: an EC2 instance in a private subnet reaches S3 and DynamoDB through a gateway endpoint added to the route table](../images/NetworkingGatewayEndpoint.png)
         - Provisions a gateway target for route tables.
         - Does not use Security Groups.
         - Supports S3 and DynamoDB only.
@@ -178,6 +187,7 @@ markmap:
 
 ### Site-to-Site VPN
 
+- ![Site-to-Site VPN: a private EC2 instance in the VPC reaches a server in the corporate data center through the virtual private gateway, IPsec tunnels over the internet and the customer gateway](../images/NetworkingSiteToSiteVPN.png)
 - Securely connect on-premises network or datacenter to a VPC over the public internet.
 - Components
     - **Virtual Private Gateway (VGW)**: VPN concentrator on AWS side, attached to the VPC.
@@ -187,12 +197,14 @@ markmap:
 
 ### AWS VPN CloudHub
 
+- ![VPN CloudHub: EC2 instances in a VPC and three branch offices connect through VPN connections from each branch's customer gateway to one virtual private gateway acting as the hub](../images/NetworkingVPNCloudHub.png)
 - Hub-and-spoke model for secure communication between multiple sites using Site-to-Site VPN connections.
 - Connects multiple CGWs to a single VGW.
 - Low-cost alternative for connecting multiple locations over VPN.
 
 ### Direct Connect (DX)
 
+- ![Direct Connect: a private VIF links private EC2 instances through a VGW, and a public VIF links S3 and Glacier, to the Direct Connect location, which cross-connects to the customer router in the data center](../images/NetworkingDirectConnect.png)
 - Dedicated private physical network connection from on-premises to AWS Direct Connect locations.
 - Bypasses the public internet.
 - Use cases: High bandwidth needs, consistent network experience, hybrid environments.
@@ -208,10 +220,12 @@ markmap:
 
 ### Direct Connect Gateway
 
+- ![Direct Connect gateway: VPCs in us-east-1 and eu-west-1 attach through their VGWs with private VIFs to one Direct Connect gateway, which reaches the customer network over Direct Connect](../images/NetworkingDXGateway.png)
 - Connect a single Direct Connect connection to multiple VPCs across different regions within the same account.
 
 ### Transit Gateway
 
+- ![Transit Gateway: VPCs A, B, C and D, a Direct Connect gateway and a VPN to a customer gateway all attach to one Transit Gateway hub](../images/NetworkingTransitGateway.png)
 - Central hub for transitive peering between VPCs, VPNs, and Direct Connect Gateways.
 - Simplifies complex network topologies (replaces mesh peering).
 - Regional resource, can be peered across regions.
@@ -230,9 +244,7 @@ markmap:
 - Logs ACCEPT and REJECT actions based on SGs/NACLs.
 - Destinations: S3, CloudWatch Logs, Kinesis Data Firehose.
 - Can be queried using Athena (on S3) or CloudWatch Logs Insights.
-    - Flow Logs → CloudWatch Logs → Contributor Insights → top 10 IP addresses
-    - Flow Logs → CloudWatch Logs → metric filter → CloudWatch Alarm → SNS
-    - Flow Logs → S3 → Athena → QuickSight
+    - ![VPC Flow Logs: flow logs go to CloudWatch Logs for Contributor Insights top-10 IPs or a metric filter alarm to SNS, or to S3 to query with Athena and visualize in QuickSight](../images/NetworkingFlowLogs.png)
 - **Troubleshooting SG/NACL Issues**
     - Inbound REJECT ⇒ NACL or SG problem.
     - Inbound ACCEPT, Outbound REJECT ⇒ NACL problem.
@@ -241,6 +253,7 @@ markmap:
 
 ### VPC Traffic Mirroring
 
+- ![VPC Traffic Mirroring: source ENIs A and B send mirrored copies of their traffic to an NLB, which spreads them over inspection appliances in an Auto Scaling group](../images/NetworkingTrafficMirroring.png)
 - Copies network traffic from ENIs (source) to security/monitoring appliances (target: ENI or NLB).
 - Used for content inspection, threat monitoring, troubleshooting.
 - Can filter or truncate packets.
@@ -248,7 +261,7 @@ markmap:
 
 ## Networking Costs
 
-- Diagram: traffic in is free; same AZ via private IP free; across AZs $0.01 via private IP, $0.02 via public/Elastic IP; inter-region $0.02
+- ![Data transfer costs: inbound from the internet is free, between instances in the same AZ on private IPs is free, across AZs costs $0.01 per GB, and across Regions $0.02 per GB](../images/NetworkingCosts.png)
 
 ### Data Transfer In (Ingress)
 
