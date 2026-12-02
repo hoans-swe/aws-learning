@@ -109,12 +109,12 @@ by me, not copied from course material.
 
 | Source | Author | Type | Exam |
 |--------|--------|------|------|
-| [aws-architecting](https://www.udemy.com/course/aws-architecting/) | Viet Tran | Video course (Vietnamese) | SAA-C03 |
-| [aws-certified-solutions-architect-associate-saa-c03](https://www.udemy.com/course/aws-certified-solutions-architect-associate-saa-c03) | Stéphane Maarek | Video course | SAA-C03 |
-| [practice-exams-aws-certified-solutions-architect-associate](https://www.udemy.com/course/practice-exams-aws-certified-solutions-architect-associate) | Stéphane Maarek, Abhishek Singh | Practice exams | SAA-C03 |
-| [aws-certified-developer-associate-dva-c01](https://www.udemy.com/course/aws-certified-developer-associate-dva-c01/) | Stéphane Maarek | Video course (updated for DVA-C02) | DVA-C02 |
-| [aws-certified-developer-associate-practice-tests-dva-c01](https://www.udemy.com/course/aws-certified-developer-associate-practice-tests-dva-c01) | Stéphane Maarek, Abhishek Singh | Practice exams (updated for DVA-C02) | DVA-C02 |
-| [practice-exams-aws-certified-cloud-practitioner](https://www.udemy.com/course/practice-exams-aws-certified-cloud-practitioner/) | Stéphane Maarek, Abhishek Singh | Practice exams | CLF-C02 |
+| [AWS Architecting: The Ultimate Course (Tiếng Việt)](https://www.udemy.com/course/aws-architecting/) | Viet Tran | Video course (in Vietnamese) | SAA-C03 |
+| [Ultimate AWS Certified Solutions Architect Associate](https://www.udemy.com/course/aws-certified-solutions-architect-associate-saa-c03) | Stéphane Maarek | Video course | SAA-C03 |
+| [Practice Exams &#124; AWS Certified Solutions Architect Associate](https://www.udemy.com/course/practice-exams-aws-certified-solutions-architect-associate) | Stéphane Maarek, Abhishek Singh | Practice exams | SAA-C03 |
+| [Ultimate AWS Certified Developer Associate DVA-C02](https://www.udemy.com/course/aws-certified-developer-associate-dva-c01/) | Stéphane Maarek | Video course | DVA-C02 |
+| [Practice Exams &#124; AWS Certified Developer Associate](https://www.udemy.com/course/aws-certified-developer-associate-practice-tests-dva-c01) | Stéphane Maarek, Abhishek Singh | Practice exams | DVA-C02 |
+| [6 Practice Exams &#124; AWS Certified Cloud Practitioner CLF-C02](https://www.udemy.com/course/practice-exams-aws-certified-cloud-practitioner/) | Stéphane Maarek, Abhishek Singh | Practice exams | CLF-C02 |
 
 ---
 
