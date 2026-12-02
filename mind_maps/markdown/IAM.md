@@ -19,6 +19,7 @@ markmap:
 - **Users**
     - End users (people, applications) needing long-term credentials. Have password for Console access, Access Keys for programmatic access (CLI/SDK).
 - **Groups**
+    - ![IAM groups: Alice and Bob are in Developers, Charles is in Developers and Audit Team, David is in Audit Team and Operations, Edward is in Operations, and Fred is in no group](../images/IAMGroups.png)
     - Collections of IAM Users. Cannot contain other groups. Simplifies permission management by assigning policies to groups.
     - Example: a user can belong to several groups (e.g. Developers, Audit Team, Operations); a user may also belong to no group.
 - **Roles**
@@ -65,13 +66,7 @@ markmap:
 - Explicit **Deny** in any applicable policy (Identity, Resource, SCP, Permissions Boundary, Session) always overrides any **Allow**.
 - If no explicit Deny, an explicit **Allow** is required from all applicable policy types (SCP, Resource, Identity, Permissions Boundary, Session).
 - If no explicit Allow matches, access is implicitly denied.
-- Evaluation flow
-    - **Deny evaluation**: Decision starts with Deny → evaluate all applicable policies → is there an explicit Deny? yes → *Final decision: Deny (explicit deny)*
-    - **Organizations SCPs**: Is the principal's account a member of an organization with an applicable SCP? yes → is there an Allow? no → *Deny*
-    - **Resource-based policies**: Does the requested resource have a resource-based policy? yes → is there an Allow? yes → see the Resource-based policies section
-    - **Identity-based policies**: Does the principal have an identity-based policy? → is there an Allow? no → *Deny*
-    - **IAM permissions boundaries**: Does the principal have a permissions boundary? yes → is there an Allow? no → *Deny*
-    - **Session policies**: Is the principal a session principal? no → *Allow*; yes → is there a session policy? → is there an Allow? yes → *Allow*, no → *Deny*
+- ![IAM policy evaluation: an explicit Deny in any policy denies; otherwise SCPs must allow, then a same-account resource-based policy Allow is enough, otherwise the identity-based policy, the permissions boundary and the session policy must each allow, or the request is implicitly denied](../images/IAMPolicyEvaluation.png)
 
 ### IAM Conditions
 
@@ -200,12 +195,7 @@ markmap:
 - Affect all principals (including root user) in member accounts; do *not* apply to the Management Account.
 - Evaluated based on hierarchy; explicit Deny overrides Allow.
 - Example hierarchy
-    - Root (FullAWSAccess, Deny Athena) → Management Account; OU (Sandbox): Accounts A, B, C; OU (Workloads) → OU (Test): Account D, OU (Prod): Accounts E, F
-    - **Management Account**: can do anything (no SCP apply)
-    - **Account A**: can do anything, except S3 (explicit Deny from Sandbox OU), except EC2 (explicit Deny)
-    - **Account B & C**: can do anything, except S3 (explicit Deny from Sandbox OU)
-    - **Account D**: can access EC2
-    - **Prod OU & Account E & F**: can do anything
+    - ![SCP hierarchy: the root has FullAWSAccess and the management account is never affected; OU Sandbox denies S3, so account A, which also denies EC2, has no S3 and no EC2 and account B has no S3; under OU Workloads, OU Test allows only EC2 for account D and OU Prod accounts E and F can do everything](../images/IAMSCPHierarchy.png)
 
 ## AWS IAM Identity Center (formerly AWS SSO)
 

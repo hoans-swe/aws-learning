@@ -17,7 +17,7 @@ markmap:
 - Pricing: Pay per TB of data scanned ($5/TB).
 - Integrations: Commonly used with Amazon QuickSight for visualization.
 - Use Cases: BI/analytics, reporting, querying service logs (VPC Flow Logs, ELB Logs, CloudTrail), ad-hoc S3 data analysis.
-- Flow: Users → *load data* → S3 bucket ← *query & analyze* ← Athena → *reporting & dashboard* → QuickSight
+- ![Athena: users load data into S3, Athena queries it with SQL, and QuickSight builds dashboards on the results](../images/DataAnalyticsAthena.png)
 
 ### Performance Improvement
 
@@ -32,6 +32,7 @@ markmap:
 - Uses Lambda-based Data Source Connectors.
 - Supported Sources (Examples): S3, RDS, Aurora, DynamoDB, DocumentDB, ElastiCache, Redshift, CloudWatch Logs, HBase on EMR, On-Premises Databases.
 - Query results can be stored back in S3.
+- ![Athena federated query: Athena invokes Lambda data source connectors that reach ElastiCache, DocumentDB, DynamoDB, Redshift, Aurora or RDS, HBase on EMR, CloudWatch Logs, on-premises databases and S3](../images/DataAnalyticsAthenaFederated.png)
 
 ## Amazon Redshift
 
@@ -70,7 +71,7 @@ markmap:
 - **Restore**: Snapshots restore to a *new* cluster.
 - **Cross-Region Snapshots**: Configure automatic copy of automated or manual snapshots to another AWS Region for DR.
 - **Multi-AZ**: Available for some cluster types to improve availability.
-- Flow: Redshift cluster (us-east-1) → take snapshot → automated/manual copy → copied snapshot (eu-west-1) → restore → new Redshift cluster
+- ![Redshift disaster recovery: a Redshift cluster in us-east-1 takes a snapshot, which is copied automatically or manually to eu-west-1 and restored into a new cluster](../images/DataAnalyticsRedshiftSnapshots.png)
 
 ## Amazon OpenSearch Service (formerly Elasticsearch Service)
 
@@ -89,11 +90,12 @@ markmap:
 ### Ingestion Patterns
 
 - DynamoDB → DynamoDB Stream → Lambda → OpenSearch.
-    - App uses API to search items in OpenSearch, then API to retrieve items from DynamoDB
+    - ![Search DynamoDB with OpenSearch: DynamoDB changes flow through DynamoDB Streams to Lambda, which indexes them in OpenSearch; the app searches OpenSearch, then gets the item from DynamoDB](../images/DataAnalyticsOpenSearchDynamoDB.png)
 - CloudWatch Logs → Subscription Filter → Lambda (real-time) → OpenSearch.
 - CloudWatch Logs → Subscription Filter → Kinesis Data Firehose (near real-time) → OpenSearch.
 - Kinesis Data Streams → Lambda (real-time) → OpenSearch.
 - Kinesis Data Streams → Kinesis Data Firehose (near real-time, optional Lambda transform) → OpenSearch.
+- ![Streaming into OpenSearch: CloudWatch Logs subscription filters and Kinesis Data Streams send records either to Lambda in real time or to Data Firehose in near real time, and both deliver to OpenSearch](../images/DataAnalyticsOpenSearchIngestion.png)
 
 ## Amazon EMR (Elastic MapReduce)
 
@@ -126,6 +128,7 @@ markmap:
 
 ### Integrations - Data Sources
 
+- ![QuickSight data sources: RDS, Aurora, Redshift, Athena, S3, OpenSearch and Timestream in AWS, plus on-premises databases over JDBC, SaaS apps such as Salesforce and Jira, and uploaded files](../images/DataAnalyticsQuickSight.png)
 - RDS
 - Aurora
 - Redshift
@@ -152,12 +155,13 @@ markmap:
 - Discovers, prepares, moves, and integrates data from multiple sources.
 - **Use Cases**
     - Data cleansing, transformation, cataloging
-        - S3 bucket / Amazon RDS → *extract* → Glue ETL (*transform*) → *load* → Redshift data warehouse
+        - ![Glue ETL: Glue extracts data from S3 and RDS, transforms it and loads it into Redshift](../images/DataAnalyticsGlueETL.png)
     - ETL pipeline orchestration, converting data formats (e.g., JSON to Parquet for Athena).
-        - S3 put → input S3 bucket → event notification → Lambda (or EventBridge) → trigger Glue ETL job → import CSV → Parquet → output S3 bucket → analyze with Athena
+        - ![Convert to Parquet: a CSV upload to the input bucket sends an S3 event to Lambda or EventBridge, which starts a Glue ETL job that reads the CSV and writes Parquet to the output bucket for Athena to query](../images/DataAnalyticsGlueParquet.png)
 
 ### Components
 
+- ![Glue Data Catalog: a Glue crawler scans S3, RDS and DynamoDB and writes table metadata to the Glue Data Catalog, which Athena, Redshift Spectrum, EMR and Glue jobs use](../images/DataAnalyticsGlueCatalog.png)
 - **Glue Data Catalog**: Central metadata repository (database schemas, table definitions). Populated by Glue Crawlers scanning data sources (S3, RDS, DynamoDB, JDBC). Acts as a central schema registry for Athena, Redshift Spectrum, EMR.
 - **Glue Crawlers**: Automatically discover datasets, infer schemas, and populate the Data Catalog.
 - **Glue ETL Jobs**: Run scripts (Python or Scala with Spark) to perform data transformations. Can be triggered on schedule or by events.
@@ -165,7 +169,7 @@ markmap:
 ### Features
 
 - **Glue Job Bookmarks**: Automatically track data processed by ETL jobs to prevent reprocessing duplicates on subsequent runs.
-- **Glue Elastic Views**: Create virtual tables (materialized views) combining data from multiple sources using SQL. Handles replication and updates automatically.
+- **Glue Elastic Views**: was announced in preview (virtual materialized views across sources) but never became generally available; not in the current Glue docs.
 - **Glue DataBrew**: Visual data preparation tool for cleaning/normalizing data with pre-built transformations, requiring no code.
 - **Glue Studio**: Graphical interface for creating, running, and monitoring ETL jobs.
 - **Glue Streaming ETL**: Process streaming data from Kinesis Data Streams, Apache Kafka, and MSK using Spark Structured Streaming.
@@ -178,7 +182,7 @@ markmap:
 - Automates steps like data ingestion, cleaning, cataloging, transformation.
 - Centralizes data governance and provides fine-grained access control (table, column, row-level security) across various analytics services.
 - Built on top of AWS Glue (uses Glue Data Catalog, ETL jobs).
-- Diagram: data sources (S3, RDS, Aurora, on-prem SQL & NoSQL) → *ingest* → Lake Formation (source crawlers, ETL & data prep, data catalog, security settings, access control) ⇄ data lake (stored in S3) → Athena / Redshift / EMR → users
+- ![Lake Formation: data from S3, RDS, Aurora and on-premises databases is ingested by Lake Formation into a data lake in S3, and analysts query it through Athena, Redshift and EMR with Lake Formation permissions](../images/DataAnalyticsLakeFormation.png)
 
 ### Workflow
 
@@ -227,6 +231,10 @@ markmap:
 - Serverless real-time data collection, transformation, querying, and visualization.
 
 ### Flow
+
+- ![Big-data ingestion pipeline: IoT Core streams to Kinesis Data Streams, Data Firehose with a Lambda transform writes to the ingestion bucket every minute, an S3 event goes through SQS to Lambda, which runs an Athena query whose results land in a reporting bucket read by QuickSight or Redshift](../images/DataAnalyticsPipeline.png)
+
+<!-- end of list -->
 
 1. **Ingest**: IoT Core (or other sources) → Kinesis Data Streams (real-time capture).
 2. **Deliver & Transform**: Kinesis Data Streams → Kinesis Data Firehose (batch delivery to S3, near real-time, optional Lambda for transformation) → S3 Ingestion Bucket.

@@ -99,7 +99,7 @@ markmap:
 
 ### Example flow
 
-- Phone call (schedule an appointment) → *call* → Connect → *stream* → Lex (intent recognized) → *invoke* → Lambda → *schedule* → CRM
+- ![Amazon Connect and Lex: a caller phones Amazon Connect, which streams the audio to Lex to recognize the BookAppointment intent, Lex invokes Lambda, which schedules the appointment in the CRM](../images/MLConnect.png)
 
 ## Amazon Comprehend
 
@@ -151,8 +151,7 @@ markmap:
 
 ### Example flow
 
-- Historical data (# years of experience in IT, # years of experience with AWS, …) → *label* with scores → ML Model → *train & fine-tune*
-- New data → *apply model* → Prediction (e.g. "PASS WITH 906")
+- ![SageMaker: past candidates' data in S3 is labeled with exam scores, used to train and tune a model, which is deployed to a SageMaker endpoint; a new candidate's years of IT and AWS experience go to the endpoint, which predicts pass with score 906](../images/MLSageMaker.png)
 
 ## Amazon Forecast
 
@@ -174,7 +173,8 @@ markmap:
 
 ### Example flow
 
-- Historical time-series data (product features, prices, discounts, …) → *upload* → S3 → Forecast → *produce* → Forecasting Model → future sales
+- ![Amazon Forecast: sales history, prices and promotions are uploaded to S3, imported into Amazon Forecast to train a forecasting model, which predicts future sales](../images/MLForecast.png)
+- **Availability**: Amazon Forecast is no longer available to new customers (existing customers can keep using it).
 
 ## Amazon Kendra
 
@@ -192,7 +192,7 @@ markmap:
 
 ### Example flow
 
-- Data sources (S3, RDS, Google Drive, MS SharePoint, MS OneDrive, 3rd party / custom) → *indexing* → Amazon Kendra ← User asks "Where is the IT support desk?" → answer "1st floor"
+- ![Amazon Kendra: data sources S3, RDS, SharePoint, OneDrive, Google Drive and websites are indexed by Kendra; an employee asks where the IT support desk is and Kendra answers 1st floor, room 104](../images/MLKendra.png)
 
 ## Amazon Personalize
 
@@ -212,7 +212,7 @@ markmap:
 
 ### Example flow
 
-- Amazon S3 (*read data from S3*) + Amazon Personalize API (*real-time data integration*) → Amazon Personalize → customized personalized API → Websites & Apps, Mobile Apps, Emails, SMS
+- ![Amazon Personalize: purchase history in S3 trains the model and live events arrive through the PutEvents API; Personalize sends recommendations to a website, a mobile app, emails through SES and SMS through SNS](../images/MLPersonalize.png)
 
 ## Amazon Textract
 
