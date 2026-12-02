@@ -14,7 +14,7 @@ markmap:
 - Manages access to AWS services and resources securely.
 - Global Service (users, groups, roles, policies are global).
 
-### Principals
+### Identities (Users, Groups, Roles)
 
 - **Users**
     - End users (people, applications) needing long-term credentials. Have password for Console access, Access Keys for programmatic access (CLI/SDK).
@@ -25,6 +25,46 @@ markmap:
 - **Roles**
     - Intended to be assumed by trusted entities (Users, AWS Services, Applications, other AWS accounts). Provide temporary security credentials. Do not have standard long-term credentials like passwords or access keys.
         - Use Cases: Granting AWS service permissions (e.g., EC2 Role, Lambda Role), Cross-Account Access, Identity Federation.
+
+### Identity vs Principal
+
+- **Identity** = an IAM object you **create in your account** and attach **identity-based policies** to: **user**, **group**, **role**.
+- **Principal** = **whoever makes a request** to AWS (or is named in a policy's `Principal` element) and can be **authenticated**.
+    - A principal does not have to live in your account: another AWS account, an AWS service, a federated user, everyone (`*`).
+- Overlap and difference:
+    - IAM **user** → identity **and** principal (signs requests with its own credentials).
+    - IAM **role** → identity; the principal is the **role session** created when someone assumes it.
+    - IAM **group** → identity but **not a principal**: it never makes requests and **cannot** appear in `Principal`.
+- Rule of thumb: **identity = who you manage in IAM**, **principal = who is calling / who a policy allows**.
+
+### Principal Types
+
+- Used in the `Principal` element of **resource-based policies** (bucket policy, KMS key policy, SQS/SNS policy, **role trust policy**). Identity-based policies have **no** `Principal`.
+- **AWS account / root**: `"AWS": "arn:aws:iam::111122223333:root"` or `"AWS": "111122223333"` → **the whole account**; that account's admins then delegate with their own IAM policies.
+- **IAM user**: `"AWS": "arn:aws:iam::111122223333:user/alice"`.
+- **IAM role**: `"AWS": "arn:aws:iam::111122223333:role/orders-api-role"` → any session of that role.
+- **Role session (assumed-role)**: `"AWS": "arn:aws:sts::111122223333:assumed-role/orders-api-role/alice-session"` → one specific session.
+- **AWS service**: `"Service": "lambda.amazonaws.com"` (also `ec2.amazonaws.com`, `ecs-tasks.amazonaws.com`, `s3.amazonaws.com`…).
+- **Federated user** (web identity / SAML): `"Federated": "cognito-identity.amazonaws.com"`, `"Federated": "accounts.google.com"`, `"Federated": "arn:aws:iam::111122223333:saml-provider/CorpAD"`.
+- **Federated user session** (`GetFederationToken`): `"AWS": "arn:aws:sts::111122223333:federated-user/bob"`.
+- **Everyone (anonymous)**: `"Principal": "*"` or `"AWS": "*"` → public; always narrow it with `Condition` (e.g. `aws:SourceVpce`, `aws:PrincipalOrgID`).
+- **Not allowed**: IAM **groups**, wildcards inside ARNs (`role/orders-*`) → use `"*"` + a `Condition` on `aws:PrincipalArn` instead.
+- `NotPrincipal` exists (everyone except…) but is rarely recommended.
+
+### Trust Relationship (Trust Policy)
+
+- Every role has a **trust policy** (shown as **Trust relationships** tab in the console) = a **resource-based policy on the role**.
+    - Answers **WHO can assume** the role: `Principal` + `Action: sts:AssumeRole` (or `sts:AssumeRoleWithWebIdentity`, `sts:AssumeRoleWithSAML`).
+    - Optional `Condition`: `sts:ExternalId` (third-party access), `aws:MultiFactorAuthPresent`, `aws:PrincipalOrgID`…
+- The role's **permissions policies** (identity-based) answer **WHAT** the session can do.
+- Both must allow:
+    - Not trusted → `AssumeRole` fails (`AccessDenied` on `sts:AssumeRole`).
+    - Trusted but no permissions → assume works, then calls fail.
+- **Cross-account**: role in account B trusts account A **and** A's user/role needs an identity policy allowing `sts:AssumeRole` on that role ARN (both sides).
+    - If B trusts `arn:aws:iam::A:root`, B trusts **account A's admins** to decide which of A's principals may assume it.
+- **Service roles**: trust a service principal (Lambda, EC2 via **instance profile**, ECS tasks, CodeBuild…); the person attaching it needs `iam:PassRole`.
+- Common exam trap: "role exists with the right permissions but the service cannot use it" → fix the **trust policy**.
+- ![Role orders-api-role: trust policy lets lambda.amazonaws.com call sts:AssumeRole; permissions policy lets the session put and get items in DynamoDB Orders; both checks must pass](../images/IAMTrustPolicy.png)
 
 ### Permissions
 
