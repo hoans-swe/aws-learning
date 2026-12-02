@@ -100,6 +100,22 @@ breadcrumb, metadata, cleanup — then run `make lint`.
 | **DVA-C02** — Developer Associate | 🏆 [Passed](exam_practices/DVA-C02/README.md) | Deeper Lambda, DynamoDB and API Gateway theory and a new CI/CD mind map; SQS, SNS, Kinesis, Data Firehose, CloudWatch, X-Ray, Lambda, DynamoDB, API Gateway and CloudFormation labs |
 | *Next AWS courses* | 🔜 Planned | Added here as I study them |
 
+## 📖 Sources
+
+The notes are based on these Udemy courses and practice exams, plus the official
+[AWS documentation](https://docs.aws.amazon.com/), which is used to check and correct facts.
+Everything here is rewritten in my own words with my own examples; diagrams are drawn
+by me, not copied from course material.
+
+| Source | Type | Exam |
+|--------|------|------|
+| [aws-architecting](https://www.udemy.com/course/aws-architecting/) | Video course | SAA-C03 |
+| [aws-certified-solutions-architect-associate-saa-c03](https://www.udemy.com/course/aws-certified-solutions-architect-associate-saa-c03) | Video course | SAA-C03 |
+| [practice-exams-aws-certified-solutions-architect-associate](https://www.udemy.com/course/practice-exams-aws-certified-solutions-architect-associate) | Practice exams | SAA-C03 |
+| [aws-certified-developer-associate-dva-c01](https://www.udemy.com/course/aws-certified-developer-associate-dva-c01/) | Video course (updated for DVA-C02) | DVA-C02 |
+| [aws-certified-developer-associate-practice-tests-dva-c01](https://www.udemy.com/course/aws-certified-developer-associate-practice-tests-dva-c01) | Practice exams (updated for DVA-C02) | DVA-C02 |
+| [practice-exams-aws-certified-cloud-practitioner](https://www.udemy.com/course/practice-exams-aws-certified-cloud-practitioner/) | Practice exams | CLF-C02 |
+
 ---
 
 *Personal study notes — not affiliated with or endorsed by Amazon Web Services.*
