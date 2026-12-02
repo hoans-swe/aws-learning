@@ -110,7 +110,7 @@ markmap:
 - **Snapshots**
     - Backup of EBS volume
     - Can copy across AZ/Region
-        - EBS (us-east-1a) → *snapshot* → EBS Snapshot → *restore* → EBS (us-east-1b)
+        - ![EBS snapshots: an EBS volume in us-east-1a is snapshotted, the Regional snapshot is restored as a new volume in us-east-1b, and snapshots can move to Snapshot Archive](../images/EC2EBSSnapshot.png)
     - EBS Snapshot Archive: lower cost, lower restore
     - Recycle Bin: recover deleted snapshots
     - Fast Snapshot Restore - FSR
@@ -131,6 +131,7 @@ markmap:
         - sc1
         - Lowest cost HDD volume designed for less frequently accessed workloads
 - **EBS Multi-Attach**
+    - ![EBS Multi-Attach: three EC2 instances in us-east-1a attach the same io2 volume](../images/EC2EBSMultiAttach.png)
     - io1, io2
     - Attach to multiple instances in the same AZ
 - **EBS Encryption**
@@ -141,6 +142,7 @@ markmap:
 
 ### Elastic File System - EFS
 
+- ![EFS: EC2 instances in us-east-1a, 1b and 1c mount the same Amazon EFS file system over NFS](../images/EC2EFS.png)
 - Managed NFS for multiple EC2 instances
 - Multi-AZ capable
 - Scalable and highly available
@@ -165,7 +167,7 @@ markmap:
 - Preserve in-memory (RAM) state
 - Faster boot times
 - Root EBS volume must be encrypted
-- Flow: Running → hibernate → Stopping (RAM dumped to root EBS) → Stopped → start → Running
+- ![EC2 Hibernate: a running instance is hibernated, stops while its RAM is written to the encrypted root EBS volume, and on start reloads the RAM and runs again](../images/EC2Hibernate.png)
 
 ### Amazon Machine Image - AMI
 
@@ -236,6 +238,7 @@ markmap:
 
 ### Cluster Placement Groups
 
+- ![Cluster placement group: four EC2 instances close together in us-east-1a with low-latency links](../images/EC2PlacementCluster.png)
 - Low latency within a single AZ
 - Pros / Cons
     - Pros: great network
@@ -246,6 +249,7 @@ markmap:
 
 ### Spread Placement Groups
 
+- ![Spread placement group: six EC2 instances, each on its own rack, across us-east-1a, 1b and 1c](../images/EC2PlacementSpread.png)
 - Instances are spread across AZ, high availability
 - Pros / Cons
     - Pros: Reduced risk of simultaneous failure
@@ -256,6 +260,7 @@ markmap:
 
 ### Partition Placement Groups
 
+- ![Partition placement group: two AZs with two partitions each, every partition holding several EC2 instances on its own racks](../images/EC2PlacementPartition.png)
 - Instances across different partitions (racks)
 - Up to 7 partitions per AZ, up to 100s of EC2 instances
 - The instance in a partition do not share racks with the instances in the other partitions
@@ -289,6 +294,7 @@ markmap:
 
 ### Overview
 
+- ![Elastic Load Balancer: users reach one load balancer DNS name, which sends traffic to the healthy EC2 instances and none to the unhealthy one](../images/EC2ELBOverview.png)
 - Forward traffics to multiple servers
 - Spreads load across instances
 - Expose a single point of access (DNS) to our application.
@@ -317,10 +323,12 @@ markmap:
     - Target Groups: EC2, ECS, Lambda, IP Addresses
     - Health Checks at target group level
     - Routing tables to different target groups
+        - ![ALB routing: the ALB forwards /orders/* to an EC2 target group, the users.example.com host to an ECS target group and ?q= queries to a Lambda target group](../images/EC2ALBRouting.png)
         - Routing based on path in URL, e.g. example.com/**users** & example.com/**posts**
         - Routing based on hostname in URL, e.g. **one**.example.com & **other**.example.com
         - Routing based on Query String, Headers, e.g. example.com/users?id=123&order=false
 - **Network Load Balancer - NLB**
+    - ![NLB: clients send TCP or UDP to the NLB with a static IP per AZ, which forwards to EC2, on-premises IP addresses or an ALB](../images/EC2NLB.png)
     - New generation: v2
     - Layer 4
     - Protocols: TCP, TLS, UDP
@@ -330,6 +338,7 @@ markmap:
     - Target groups: EC2, ALB, IP Addresses
     - Health Checks: TCP, HTTP, HTTPS
 - **Gateway Load Balancer - GLB**
+    - ![Gateway Load Balancer: user traffic goes to the Gateway Load Balancer, is inspected by a fleet of firewall appliances, and the allowed traffic continues to the application](../images/EC2GWLB.png)
     - New generation: v2
     - Layer 3
     - For third-party network virtual applications: firewalls, intrusion detection
@@ -340,10 +349,11 @@ markmap:
 ### Security Groups
 
 - Control inbound and outbound traffic
-- Users → HTTPS/HTTP from anywhere → Load Balancer → HTTP restricted to load balancer → EC2
+- ![Load balancer security groups: users reach the load balancer over HTTPS from anywhere, and the EC2 security group allows HTTP only from the load balancer's security group](../images/EC2LBSecurityGroups.png)
 
 ### Sticky Sessions (Session Affinity)
 
+- ![Sticky sessions: client A's cookie always routes it to EC2 1 and client B's to EC2 2 through the ALB](../images/EC2StickySessions.png)
 - Direct same client to the same instance
 - Application-based or Load balancer-generated cookies
 - May cause load imbalance
@@ -359,19 +369,21 @@ markmap:
 
 ### Cross-Zone Load Balancing
 
+- ![Cross-zone load balancing: with 2 instances in AZ A and 8 in AZ B, cross-zone gives each of the 10 instances 10% of the traffic](../images/EC2CrossZone.png)
 - Distribute traffic evenly across all instances in all AZs
 - Enabled by default for ALB, disabled for NLB and CLB
 
 ### SSL Certificates
 
 - Encrypt traffic between clients and load balancer
-    - Users → HTTPS (encrypted) over www → Load Balancer → HTTP over private VPC → EC2
+    - ![TLS and SNI: users of www.shop.com and api.blog.com connect over TLS to one ALB with two ACM certificates, which forwards HTTP to the shop and blog targets](../images/EC2SSLSNI.png)
 - Managed by ACM (AWS Certificate Manager)
 - HTTPS listener requires a default certificate
 - Server Name Indication (SNI) for multiple SSL certificates on one listener
 
 ### Connection Draining / Deregistration Delay
 
+- ![Deregistration delay: the ALB sends new requests only to the healthy instance while the draining instance finishes its existing ones](../images/EC2ConnectionDraining.png)
 - Time to complete in-flight requests before de-registering instance
 - Prevents new requests to de-registering instances
 
@@ -379,6 +391,7 @@ markmap:
 
 ### Overview
 
+- ![Auto Scaling group: users reach an ALB in front of an Auto Scaling group with min 2, desired 3 and max 6 instances, which adds a new instance when it scales out](../images/EC2ASG.png)
 - Scales out (add instances) for increased load
 - Scales in (remove instances) for decreased load
 - Maintain minimum and maximum number of instances
@@ -401,6 +414,7 @@ markmap:
 
 ### Scaling Policies
 
+- ![Scaling on an alarm: the average CPU metric breaches a CloudWatch alarm above 70%, which triggers a scaling policy that adds instances to the Auto Scaling group](../images/EC2ASGAlarm.png)
 - Based on CloudWatch alarms
 - **Cooldown Period**
     - Time after scaling activity before further scaling
