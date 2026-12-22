@@ -26,6 +26,13 @@ markmap:
     - Intended to be assumed by trusted entities (Users, AWS Services, Applications, other AWS accounts). Provide temporary security credentials. Do not have standard long-term credentials like passwords or access keys.
         - Use Cases: Granting AWS service permissions (e.g., EC2 Role, Lambda Role), Cross-Account Access, Identity Federation.
 
+### How the Components Relate
+
+- ![IAM components: policies attach to user groups (best practice), directly to users (avoid) and to roles; users are members of groups; users and AWS services assume a role with sts:AssumeRole when its trust policy allows them; users call AWS with long-term credentials and role sessions with temporary credentials](../images/IAMComponents.png)
+- **Policy → group → user**: attach policies to the **group**, users inherit them; attaching directly to a user works but does not scale.
+- **Policy → role**: a role needs **two** policies → permissions policy (**WHAT**) + trust policy (**WHO** can assume it).
+- **User or AWS service → role**: they **assume** it (`sts:AssumeRole`) and get **temporary** credentials; a group cannot assume a role, its members can.
+
 ### Identity vs Principal
 
 - **Identity** = an IAM object you **create in your account** and attach **identity-based policies** to: **user**, **group**, **role**.
